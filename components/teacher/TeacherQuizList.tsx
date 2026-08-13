@@ -88,11 +88,11 @@ export function TeacherQuizList({ courseId, quizzes }: Props) {
               {(formatDate(q.availableFrom) || formatDate(q.availableUntil)) && (
                 <p className="text-xs text-slate-500 mt-1">
                   {formatDate(q.availableFrom)
-                    ? t('opens', { time: formatDate(q.availableFrom) })
+                    ? t('opens', { time: formatDate(q.availableFrom) ?? '' })
                     : t('opensAnytime')}
                   {' - '}
                   {formatDate(q.availableUntil)
-                    ? t('closes', { time: formatDate(q.availableUntil) })
+                    ? t('closes', { time: formatDate(q.availableUntil) ?? '' })
                     : t('noClose')}
                 </p>
               )}

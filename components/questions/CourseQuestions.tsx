@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { apiGet, apiPost } from '@/lib/api'
 
 type QuestionReply = {
   message: string
@@ -100,7 +101,7 @@ export function CourseQuestions({ courseId, viewerRole, viewerName, viewerId }: 
         viewerRole === 'student' && viewerId
           ? `/api/courses/${courseId}/questions?studentId=${encodeURIComponent(viewerId)}`
           : `/api/courses/${courseId}/questions`
-      const res = await fetch(url, { cache: 'no-store' })
+      const res = await apiGet(url, { cache: 'no-store' })
       if (!res.ok) throw new Error('Failed to load questions')
       const data = (await res.json()) as CourseQuestion[]
       setQuestions(data)
@@ -141,14 +142,10 @@ export function CourseQuestions({ courseId, viewerRole, viewerName, viewerId }: 
     if (!questionDraft.trim() || !viewerId) return
     setPostingQuestion(true)
     try {
-      const res = await fetch(`/api/courses/${courseId}/questions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          studentId: viewerId,
-          studentName: viewerName,
-          message: questionDraft,
-        }),
+      const res = await apiPost(`/api/courses/${courseId}/questions`, {
+        studentId: viewerId,
+        studentName: viewerName,
+        message: questionDraft,
       })
       if (!res.ok) throw new Error('Failed to create question')
       setQuestionDraft('')
@@ -168,18 +165,11 @@ export function CourseQuestions({ courseId, viewerRole, viewerName, viewerId }: 
 
     setPostingReply(prev => ({ ...prev, [questionId]: true }))
     try {
-      const res = await fetch(
-        `/api/courses/${courseId}/questions/${questionId}/reply`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            teacherName: viewerName,
-            message: draft,
-            visibility,
-          }),
-        }
-      )
+      const res = await apiPost(`/api/courses/${courseId}/questions/${questionId}/reply`, {
+        teacherName: viewerName,
+        message: draft,
+        visibility,
+      })
       if (!res.ok) throw new Error('Failed to reply')
       await loadQuestions()
     } catch (err) {

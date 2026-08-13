@@ -5,6 +5,7 @@ import {useLocale, useTranslations} from 'next-intl'
 import {Button} from '@/components/ui/button'
 import {Input} from '@/components/ui/input'
 import {Textarea} from '@/components/ui/textarea'
+import {apiGet, apiPost} from '@/lib/api'
 
 type Announcement = {
   id: string
@@ -85,7 +86,7 @@ export function CourseAnnouncements({courseId, viewerName, canCreate}: Props) {
     try {
       setError(null)
       setLoading(true)
-      const res = await fetch(`/api/courses/${courseId}/announcements`, {cache: 'no-store'})
+      const res = await apiGet(`/api/courses/${courseId}/announcements`, {cache: 'no-store'})
       if (!res.ok) throw new Error('Failed to load announcements')
       const data = (await res.json()) as AnnouncementThread[]
       setThreads(data)
@@ -105,10 +106,9 @@ export function CourseAnnouncements({courseId, viewerName, canCreate}: Props) {
     if (!announcementDraft.trim()) return
     setPostingAnnouncement(true)
     try {
-      const res = await fetch(`/api/courses/${courseId}/announcements`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({authorName: viewerName, message: announcementDraft})
+      const res = await apiPost(`/api/courses/${courseId}/announcements`, {
+        authorName: viewerName,
+        message: announcementDraft,
       })
       if (!res.ok) throw new Error('Failed to create announcement')
 
@@ -128,19 +128,15 @@ export function CourseAnnouncements({courseId, viewerName, canCreate}: Props) {
 
     setPostingComment(prev => ({...prev, [announcementId]: true}))
     try {
-      const res = await fetch(
+      const res = await apiPost(
         `/api/courses/${courseId}/announcements/${announcementId}/comments`,
-        {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({authorName: viewerName, message: draft})
-        }
+        {authorName: viewerName, message: draft}
       )
       if (!res.ok) throw new Error('Failed to post comment')
 
       setCommentDrafts(prev => ({...prev, [announcementId]: ''}))
 
-      const commentsRes = await fetch(
+      const commentsRes = await apiGet(
         `/api/courses/${courseId}/announcements/${announcementId}/comments`,
         {cache: 'no-store'}
       )

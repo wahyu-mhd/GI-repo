@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { Link } from '@/navigation'
 import { getQuizzesByCourseFile } from '@/lib/quizFileStore'
-import { getCourseByIdFile } from '@/lib/courseFileStore'
 import { TeacherQuizList } from '@/components/teacher/TeacherQuizList'
 
 export const dynamic = 'force-dynamic'
@@ -16,11 +15,13 @@ export default async function TeacherQuizzesPage({
 }) {
   const { courseId } = await params
   const t = await getTranslations('teacher.courseDetail.quizzesPage')
-  const course = await getCourseByIdFile(courseId)
-  if (!course) return notFound()
+  const courseRes = await fetch(`/api/courses/${courseId}`, { cache: 'no-store' })
+  if (courseRes.status === 404) return notFound()
+  if (!courseRes.ok) return notFound()
+  const course = await courseRes.json()
   const quizzes = await getQuizzesByCourseFile(course.id)
   return (
-    <section className="space y-4">
+    <section className="space-y-4">
       <header className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">

@@ -7,6 +7,7 @@ import { Link } from '@/navigation'
 import { Course } from '@/lib/mockData'
 import { loadMockSession } from '@/lib/sessionMock'
 import { Input } from '@/components/ui/input'
+import { apiGet } from '@/lib/api'
 
 type Enrollment = { id: string; courseId: string; studentId: string }
 
@@ -30,8 +31,8 @@ export default function StudentCoursesPage() {
     const load = async () => {
       try {
         const [coursesRes, enrollRes] = await Promise.all([
-          fetch('/api/courses', { cache: 'no-store' }),
-          fetch('/api/superuser/enrollments', { cache: 'no-store' }),
+          apiGet('/api/courses', { cache: 'no-store' }),
+          apiGet('/api/superuser/enrollments', { cache: 'no-store' }),
         ])
         if (!coursesRes.ok || !enrollRes.ok) throw new Error('Failed to load data')
         setCourses((await coursesRes.json()) as Course[])

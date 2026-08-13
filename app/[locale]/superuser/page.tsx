@@ -13,6 +13,7 @@ import type {NewsItem} from '@/lib/newsFileStore'
 import {RichTextEditor} from '@/components/editor/RichTextEditor'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
+import {apiDelete, apiGet, apiPost, apiPut} from '@/lib/api'
 
 export default function SuperuserDashboardPage() {
   const t = useTranslations('superuser')
@@ -119,13 +120,13 @@ export default function SuperuserDashboardPage() {
     setError(null)
     try {
       const [teachersRes, studentsRes, enrollRes, courseTeachersRes, newsRes] = await Promise.all([
-        fetch('/api/superuser/teachers', {cache: 'no-store'}),
-        fetch('/api/superuser/students', {cache: 'no-store'}),
-        fetch('/api/superuser/enrollments', {cache: 'no-store'}),
-        fetch('/api/superuser/course-teachers', {cache: 'no-store'}),
-        fetch('/api/superuser/news', {cache: 'no-store'}),
+        apiGet('/api/superuser/teachers', {cache: 'no-store'}),
+        apiGet('/api/superuser/students', {cache: 'no-store'}),
+        apiGet('/api/superuser/enrollments', {cache: 'no-store'}),
+        apiGet('/api/superuser/course-teachers', {cache: 'no-store'}),
+        apiGet('/api/superuser/news', {cache: 'no-store'}),
       ])
-      const coursesRes = await fetch('/api/courses', {cache: 'no-store'})
+      const coursesRes = await apiGet('/api/courses', {cache: 'no-store'})
       if (![teachersRes, studentsRes, enrollRes, coursesRes, courseTeachersRes, newsRes].every(r => r.ok)) {
         throw new Error('Failed to load data')
       }
@@ -208,7 +209,7 @@ export default function SuperuserDashboardPage() {
   const handleDeleteUser = async (id: string) => {
     setRemovingUser(id)
     try {
-      const res = await fetch(`/api/superuser/users/${id}`, {method: 'DELETE'})
+      const res = await apiDelete(`/api/superuser/users/${id}`)
       if (!res.ok) throw new Error('failed')
       await loadData()
     } catch (err) {
@@ -243,10 +244,9 @@ export default function SuperuserDashboardPage() {
     }
     setSavingUser(true)
     try {
-      const res = await fetch(`/api/superuser/users/${id}`, {
-        method: 'PUT',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({name: editName.trim(), email: editEmail.trim()}),
+      const res = await apiPut(`/api/superuser/users/${id}`, {
+        name: editName.trim(),
+        email: editEmail.trim(),
       })
       if (!res.ok) throw new Error('failed')
       await loadData()
@@ -263,10 +263,9 @@ export default function SuperuserDashboardPage() {
     if (!selectedCourse || !selectedStudent) return
     setAddingEnrollment(true)
     try {
-      const res = await fetch('/api/superuser/enrollments', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({courseId: selectedCourse, studentId: selectedStudent})
+      const res = await apiPost('/api/superuser/enrollments', {
+        courseId: selectedCourse,
+        studentId: selectedStudent,
       })
       if (!res.ok) throw new Error('failed')
       setSelectedCourse('')
@@ -284,13 +283,9 @@ export default function SuperuserDashboardPage() {
     if (!selectedCourseForTeacher || !selectedTeacherForCourse) return
     setAddingCourseTeacher(true)
     try {
-      const res = await fetch('/api/superuser/course-teachers', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          courseId: selectedCourseForTeacher,
-          teacherId: selectedTeacherForCourse,
-        }),
+      const res = await apiPost('/api/superuser/course-teachers', {
+        courseId: selectedCourseForTeacher,
+        teacherId: selectedTeacherForCourse,
       })
       if (!res.ok) throw new Error('failed')
       setSelectedCourseForTeacher('')
@@ -307,7 +302,7 @@ export default function SuperuserDashboardPage() {
   const handleRemoveEnrollment = async (id: string) => {
     setRemovingEnrollment(id)
     try {
-      const res = await fetch(`/api/superuser/enrollments/${id}`, {method: 'DELETE'})
+      const res = await apiDelete(`/api/superuser/enrollments/${id}`)
       if (!res.ok) throw new Error('failed')
       await loadData()
     } catch (err) {
@@ -321,7 +316,7 @@ export default function SuperuserDashboardPage() {
   const handleRemoveCourseTeacher = async (id: string) => {
     setRemovingCourseTeacher(id)
     try {
-      const res = await fetch(`/api/superuser/course-teachers/${id}`, {method: 'DELETE'})
+      const res = await apiDelete(`/api/superuser/course-teachers/${id}`)
       if (!res.ok) throw new Error('failed')
       await loadData()
     } catch (err) {
@@ -335,7 +330,7 @@ export default function SuperuserDashboardPage() {
   const handleDeleteCourse = async (id: string) => {
     setRemovingCourse(id)
     try {
-      const res = await fetch(`/api/superuser/courses/${id}`, {method: 'DELETE'})
+      const res = await apiDelete(`/api/superuser/courses/${id}`)
       if (!res.ok) throw new Error('failed')
       await loadData()
     } catch (err) {
@@ -357,14 +352,10 @@ export default function SuperuserDashboardPage() {
     }
     setCreatingUser(true)
     try {
-      const res = await fetch('/api/superuser/users', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          role: newUser.role,
-          name: newUser.name.trim(),
-          email: newUser.email.trim()
-        })
+      const res = await apiPost('/api/superuser/users', {
+        role: newUser.role,
+        name: newUser.name.trim(),
+        email: newUser.email.trim()
       })
       // if (!res.ok) throw new Error('failed')
       // setNewUser({role: 'student', name: '', email: ''})
@@ -402,21 +393,18 @@ export default function SuperuserDashboardPage() {
     setSavingNews(true)
     setError(null)
     try {
-      const url = editingNewsId ? `/api/superuser/news/${editingNewsId}` : '/api/superuser/news'
-      const method = editingNewsId ? 'PUT' : 'POST'
-      const res = await fetch(url, {
-        method,
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          title: newsForm.title.trim(),
-          excerpt: newsForm.excerpt.trim(),
-          image: newsForm.image.trim(),
-          href: newsForm.href.trim() || undefined,
-          tag: newsForm.tag.trim() || undefined,
-          date: newsForm.date.trim(),
-          content: newsForm.content,
-        }),
-      })
+      const payload = {
+        title: newsForm.title.trim(),
+        excerpt: newsForm.excerpt.trim(),
+        image: newsForm.image.trim(),
+        href: newsForm.href.trim() || undefined,
+        tag: newsForm.tag.trim() || undefined,
+        date: newsForm.date.trim(),
+        content: newsForm.content,
+      }
+      const res = editingNewsId
+        ? await apiPut(`/api/superuser/news/${editingNewsId}`, payload)
+        : await apiPost('/api/superuser/news', payload)
       if (!res.ok) throw new Error('failed')
       await loadData()
       resetNewsForm()
@@ -458,7 +446,7 @@ export default function SuperuserDashboardPage() {
     setRemovingNews(id)
     setError(null)
     try {
-      const res = await fetch(`/api/superuser/news/${id}`, {method: 'DELETE'})
+      const res = await apiDelete(`/api/superuser/news/${id}`)
       if (!res.ok) throw new Error('failed')
       if (editingNewsId === id) {
         setEditingNewsId(null)

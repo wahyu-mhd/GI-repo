@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { getCourseByIdFile } from '@/lib/courseFileStore'
+import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 import {
   getLessonByIdFile,
   getModuleByIdFile,
@@ -15,7 +15,11 @@ type Props = {
 export default async function LessonPage({ params }: Props) {
   // Support both plain params and promise-wrapped params (Turbopack can pass a thenable)
   const { courseId, lessonId } = await Promise.resolve(params)
-  const course = await getCourseByIdFile(courseId)
+
+  const supabase = createSupabaseAdminClient()
+  const { data: courseData } = await supabase.from('courses').select('id, title').eq('id', courseId).single()
+  const course = courseData ? { id: courseData.id, title: courseData.title } : undefined
+
   const lesson = await getLessonByIdFile(lessonId)
 
   if (!course || !lesson) return notFound()

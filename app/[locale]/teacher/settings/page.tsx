@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { apiPost } from '@/lib/api'
 
 type Status = 'idle' | 'saving' | 'success' | 'error'
 
@@ -78,14 +79,10 @@ export default function TeacherSettingsPage() {
           setStatus('saving')
           setMessage('')
           try {
-            const res = await fetch('/api/auth/change-password', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                email: email.trim(),
-                currentPassword,
-                newPassword,
-              }),
+            const res = await apiPost('/api/auth/change-password', {
+              email: email.trim(),
+              currentPassword,
+              newPassword,
             })
             if (!res.ok) {
               throw new Error('change failed')

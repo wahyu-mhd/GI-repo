@@ -1,0 +1,57 @@
+﻿.next/dev/types/validator.ts(477,31): error TS2344: Type 'typeof import("D:/Dev/project web/GI/parents-lms/app/api/superuser/course-teachers/[assignmentId]/route")' does not satisfy the constraint 'RouteHandlerConfig<"/api/superuser/course-teachers/[assignmentId]">'.
+  Types of property 'DELETE' are incompatible.
+    Type '(_req: Request, { params }: { params: { id: string; }; }) => Promise<NextResponse<{ error: string; }> | NextResponse<{ success: boolean; }>>' is not assignable to type '(request: NextRequest, context: { params: Promise<{ assignmentId: string; }>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<{ assignmentId: string; }>; }' is not assignable to type '{ params: { id: string; }; }'.
+          Types of property 'params' are incompatible.
+            Property 'id' is missing in type 'Promise<{ assignmentId: string; }>' but required in type '{ id: string; }'.
+.next/dev/types/validator.ts(495,31): error TS2344: Type 'typeof import("D:/Dev/project web/GI/parents-lms/app/api/superuser/courses/[courseId]/route")' does not satisfy the constraint 'RouteHandlerConfig<"/api/superuser/courses/[courseId]">'.
+  Types of property 'DELETE' are incompatible.
+    Type '(_req: Request, { params }: { params: { id: string; }; }) => Promise<NextResponse<{ error: string; }> | NextResponse<{ success: boolean; }>>' is not assignable to type '(request: NextRequest, context: { params: Promise<{ courseId: string; }>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<{ courseId: string; }>; }' is not assignable to type '{ params: { id: string; }; }'.
+          Types of property 'params' are incompatible.
+            Property 'id' is missing in type 'Promise<{ courseId: string; }>' but required in type '{ id: string; }'.
+.next/dev/types/validator.ts(504,31): error TS2344: Type 'typeof import("D:/Dev/project web/GI/parents-lms/app/api/superuser/enrollments/[enrollmentId]/route")' does not satisfy the constraint 'RouteHandlerConfig<"/api/superuser/enrollments/[enrollmentId]">'.
+  Types of property 'DELETE' are incompatible.
+    Type '(_req: Request, { params }: { params: { enrollmentId: string; }; }) => Promise<NextResponse<{ error: string; }> | NextResponse<{ success: boolean; }>>' is not assignable to type '(request: NextRequest, context: { params: Promise<{ enrollmentId: string; }>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<{ enrollmentId: string; }>; }' is not assignable to type '{ params: { enrollmentId: string; }; }'.
+          Types of property 'params' are incompatible.
+            Property 'enrollmentId' is missing in type 'Promise<{ enrollmentId: string; }>' but required in type '{ enrollmentId: string; }'.
+.next/types/validator.ts(477,31): error TS2344: Type 'typeof import("D:/Dev/project web/GI/parents-lms/app/api/superuser/course-teachers/[assignmentId]/route")' does not satisfy the constraint 'RouteHandlerConfig<"/api/superuser/course-teachers/[assignmentId]">'.
+  Types of property 'DELETE' are incompatible.
+    Type '(_req: Request, { params }: { params: { id: string; }; }) => Promise<NextResponse<{ error: string; }> | NextResponse<{ success: boolean; }>>' is not assignable to type '(request: NextRequest, context: { params: Promise<{ assignmentId: string; }>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<{ assignmentId: string; }>; }' is not assignable to type '{ params: { id: string; }; }'.
+          Types of property 'params' are incompatible.
+            Property 'id' is missing in type 'Promise<{ assignmentId: string; }>' but required in type '{ id: string; }'.
+.next/types/validator.ts(495,31): error TS2344: Type 'typeof import("D:/Dev/project web/GI/parents-lms/app/api/superuser/courses/[courseId]/route")' does not satisfy the constraint 'RouteHandlerConfig<"/api/superuser/courses/[courseId]">'.
+  Types of property 'DELETE' are incompatible.
+    Type '(_req: Request, { params }: { params: { id: string; }; }) => Promise<NextResponse<{ error: string; }> | NextResponse<{ success: boolean; }>>' is not assignable to type '(request: NextRequest, context: { params: Promise<{ courseId: string; }>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<{ courseId: string; }>; }' is not assignable to type '{ params: { id: string; }; }'.
+          Types of property 'params' are incompatible.
+            Property 'id' is missing in type 'Promise<{ courseId: string; }>' but required in type '{ id: string; }'.
+.next/types/validator.ts(504,31): error TS2344: Type 'typeof import("D:/Dev/project web/GI/parents-lms/app/api/superuser/enrollments/[enrollmentId]/route")' does not satisfy the constraint 'RouteHandlerConfig<"/api/superuser/enrollments/[enrollmentId]">'.
+  Types of property 'DELETE' are incompatible.
+    Type '(_req: Request, { params }: { params: { enrollmentId: string; }; }) => Promise<NextResponse<{ error: string; }> | NextResponse<{ success: boolean; }>>' is not assignable to type '(request: NextRequest, context: { params: Promise<{ enrollmentId: string; }>; }) => void | Response | Promise<void | Response>'.
+      Types of parameters '__1' and 'context' are incompatible.
+        Type '{ params: Promise<{ enrollmentId: string; }>; }' is not assignable to type '{ params: { enrollmentId: string; }; }'.
+          Types of property 'params' are incompatible.
+            Property 'enrollmentId' is missing in type 'Promise<{ enrollmentId: string; }>' but required in type '{ enrollmentId: string; }'.
+app/[locale]/teacher/courses/[courseId]/page.tsx(73,20): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type '{ readonly elementary: string; readonly junior: string; readonly senior: string; }'.
+app/[locale]/teacher/courses/[courseId]/page.tsx(74,22): error TS7053: Element implicitly has an 'any' type because expression of type 'any' can't be used to index type '{ readonly math: string; readonly english: string; readonly science: string; readonly indonesian: string; readonly physics: string; readonly chemistry: string; readonly biology: string; readonly others: string; }'.
+app/[locale]/teacher/courses/[courseId]/page.tsx(109,27): error TS2322: Type '{ id: any; title: any; description: any; teacherId: any; teacherName: any; stage: any; grade: number; subject: any; }' is not assignable to type 'Course'.
+  Types of property 'grade' are incompatible.
+    Type 'number' is not assignable to type 'Grade'.
+app/api/progress/route.ts(42,7): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+app/api/progress/route.ts(43,7): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+components/teacher/EditCourseForm.tsx(93,39): error TS2345: Argument of type 'number' is not assignable to parameter of type 'SetStateAction<2 | 1 | 3 | 6 | 4 | 5 | 7 | 8 | 9 | 10 | 11 | 12>'.
+components/teacher/TeacherQuizList.tsx(91,36): error TS2322: Type 'string | null' is not assignable to type 'string | number | Date'.
+  Type 'null' is not assignable to type 'string | number | Date'.
+components/teacher/TeacherQuizList.tsx(95,37): error TS2322: Type 'string | null' is not assignable to type 'string | number | Date'.
+  Type 'null' is not assignable to type 'string | number | Date'.
+navigation.ts(5,55): error TS2339: Property 'useSearchParams' does not exist on type '{ Link: ForwardRefExoticComponent<Omit<{ id?: string | undefined; target?: HTMLAttributeAnchorTarget | undefined; replace?: boolean | undefined; slot?: string | undefined; style?: CSSProperties | undefined; ... 292 more ...; href: string | UrlObject; }, "ref"> & RefAttributes<...>>; ... 4 more ...; permanentRedirect...'.

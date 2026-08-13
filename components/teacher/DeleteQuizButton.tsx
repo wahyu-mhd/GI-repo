@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { apiDelete } from '@/lib/api'
 
 type Props = {
   quizId: string
@@ -18,7 +19,7 @@ export function DeleteQuizButton({ quizId }: Props) {
   const handleDelete = async () => {
     setLoading(true)
     try {
-      const res = await fetch(`/api/quizzes/${quizId}`, { method: 'DELETE' })
+      const res = await apiDelete(`/api/quizzes/${quizId}`)
       if (!res.ok) throw new Error('Failed to delete quiz')
       startTransition(() => router.refresh())
     } catch (err) {

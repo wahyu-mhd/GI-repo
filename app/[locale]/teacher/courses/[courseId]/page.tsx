@@ -39,9 +39,9 @@ export default async function TeacherCourseDetailPage({ params }: Props) {
     description: data.description,
     teacherId: data.teacher_id ?? '',
     teacherName: data.teacher_name ?? '',
-    stage: data.stage,
-    grade: normalizedGrade,
-    subject: data.subject,
+    stage: data.stage as 'elementary' | 'junior' | 'senior',
+    grade: normalizedGrade as 1,
+    subject: data.subject as 'math' | 'english' | 'science' | 'indonesian' | 'physics' | 'chemistry' | 'biology' | 'others',
   }
 
   const stageLabels = {

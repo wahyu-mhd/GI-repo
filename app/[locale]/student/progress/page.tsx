@@ -5,6 +5,7 @@ import {useTranslations} from 'next-intl'
 import {Progress} from '@/components/ui/progress'
 import type {Course, StudentProgress} from '@/lib/mockData'
 import {loadMockSession} from '@/lib/sessionMock'
+import {apiGet} from '@/lib/api'
 
 type Enrollment = {id: string; courseId: string; studentId: string}
 
@@ -34,9 +35,9 @@ export default function StudentProgressPage() {
       setError(null)
       try {
         const [progressRes, coursesRes, enrollRes] = await Promise.all([
-          fetch(`/api/progress?studentId=${studentId}`, {cache: 'no-store'}),
-          fetch('/api/courses', {cache: 'no-store'}),
-          fetch('/api/superuser/enrollments', {cache: 'no-store'})
+          apiGet(`/api/progress?studentId=${studentId}`, {cache: 'no-store'}),
+          apiGet('/api/courses', {cache: 'no-store'}),
+          apiGet('/api/superuser/enrollments', {cache: 'no-store'})
         ])
         if (![progressRes, coursesRes, enrollRes].every(r => r.ok)) {
           throw new Error('Failed to load progress data')
@@ -72,7 +73,10 @@ export default function StudentProgressPage() {
         startedAt: '',
         updatedAt: '',
         completedLessons: 0,
-        totalLessons: 0
+        totalLessons: 0,
+        percentComplete: undefined,
+        lastLessonId: undefined,
+        lastQuizId: undefined,
       }))
     return [...inProgress, ...missing]
   }, [courses, enrolledCourseIds, progress, studentId])

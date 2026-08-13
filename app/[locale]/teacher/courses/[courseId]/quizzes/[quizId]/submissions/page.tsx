@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { apiGet } from '@/lib/api'
 
 type Params = Promise<{ courseId: string; quizId: string }>
 
@@ -33,7 +34,7 @@ export default function QuizSubmissionsPage({ params }: { params: Params }) {
       setLoading(true)
       setError(null)
       try {
-        const res = await fetch(`/api/quizzes/${quizId}/submissions`, { cache: 'no-store' })
+        const res = await apiGet(`/api/quizzes/${quizId}/submissions`, { cache: 'no-store' })
         if (res.status === 404) {
           setError('Not found')
           return

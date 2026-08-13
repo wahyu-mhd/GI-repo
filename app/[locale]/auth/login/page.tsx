@@ -1,13 +1,13 @@
 'use client'
+import { Suspense } from 'react'
+import { createClient } from '@/lib/supabase/client'
+import { apiPost } from '@/lib/api'
 
-import {createClient} from '@/lib/supabase/client'
+import { useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { useRouter, useSearchParams } from 'next/navigation'
 
-import {useState} from 'react'
-import {useTranslations} from 'next-intl'
-import {useRouter, useSearchParams} from 'next/navigation'
-// import {saveMockSession} from '@/lib/sessionMock'
-
-export default function LoginPage() {
+function LoginContent() {
   const t = useTranslations('auth.login')
   const params = useSearchParams()
   const supabase = createClient()
@@ -24,7 +24,6 @@ export default function LoginPage() {
   const [resetEmail, setResetEmail] = useState('')
   const [resetStatus, setResetStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [resetMessage, setResetMessage] = useState('')
-
 
   return (
     <div className="max-w-md mx-auto mt-16 p-6 rounded-lg border bg-white shadow-sm">
@@ -75,29 +74,8 @@ export default function LoginPage() {
           onChange={e => setPassword(e.target.value)}
         />
 
-        {/* TEMPORARY: Mock login until Supabase is wired */}
         <button
-          onClick={async() => {
-            // const session = {
-            //   id:
-            //     role === 'superuser'
-            //       ? 'user-super-1'
-            //       : role === 'teacher'
-            //         ? 'user-teacher-1'
-            //         : 'user-student-1',
-            //   name:
-            //     role === 'superuser'
-            //       ? 'Super Admin'
-            //       : role === 'teacher'
-            //         ? 'Wahyu'
-            //         : 'Student User',
-            //   role
-            // }
-            // saveMockSession(session)
-
-            // if (role === 'teacher') router.push('/teacher/courses')
-            // else if (role === 'superuser') router.push('/superuser')
-            // else router.push('/student/courses')
+          onClick={async () => {
             setLoading(true)
             setLoginError(null)
 
@@ -118,7 +96,7 @@ export default function LoginPage() {
               setLoginError('Missing user id')
               return
             }
-            
+
             const { data: profile, error: profileError } = await supabase
               .from('profiles')
               .select('role')
@@ -152,7 +130,7 @@ export default function LoginPage() {
               router.push(redirectTo)
               return
             }
-            
+
             if (profile?.role === 'superuser') {
               router.push('/superuser')
             } else if (profile?.role === 'teacher') {
@@ -196,10 +174,8 @@ export default function LoginPage() {
               setResetStatus('sending')
               setResetMessage('')
               try {
-                const res = await fetch('/api/auth/request-reset', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ email: resetEmail.trim() }),
+                const res = await apiPost('/api/auth/request-reset', {
+                  email: resetEmail.trim(),
                 })
                 if (!res.ok) {
                   throw new Error('reset failed')
@@ -231,5 +207,13 @@ export default function LoginPage() {
 
       <p className="text-xs text-slate-500 mt-4">{t('disclaimer')}</p>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <LoginContent />
+    </Suspense>
   )
 }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
+import { apiGet, apiPost } from '@/lib/api'
 
 type User = { id: string; name: string }
 type Enrollment = { id: string; courseId: string; studentId: string }
@@ -39,9 +40,9 @@ export function TeacherFeedbackPanel({ courseId, teacherName }: Props) {
       setError(null)
       try {
         const [studentsRes, enrollRes, feedbackRes] = await Promise.all([
-          fetch('/api/superuser/students', { cache: 'no-store' }),
-          fetch('/api/superuser/enrollments', { cache: 'no-store' }),
-          fetch(`/api/feedback?courseId=${courseId}`, { cache: 'no-store' }),
+          apiGet('/api/superuser/students', { cache: 'no-store' }),
+          apiGet('/api/superuser/enrollments', { cache: 'no-store' }),
+          apiGet(`/api/feedback?courseId=${courseId}`, { cache: 'no-store' }),
         ])
         if (![studentsRes, enrollRes, feedbackRes].every(r => r.ok)) {
           throw new Error(t('loadError'))
@@ -90,15 +91,11 @@ export function TeacherFeedbackPanel({ courseId, teacherName }: Props) {
     setSaving(true)
     setError(null)
     try {
-      const res = await fetch('/api/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          studentId: selectedStudentId,
-          courseId,
-          teacherName,
-          message: message.trim(),
-        }),
+      const res = await apiPost('/api/feedback', {
+        studentId: selectedStudentId,
+        courseId,
+        teacherName,
+        message: message.trim(),
       })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))

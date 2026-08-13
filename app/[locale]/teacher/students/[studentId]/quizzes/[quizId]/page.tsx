@@ -6,6 +6,7 @@ import Link from 'next/link'
 import type { Course, Quiz, QuizQuestion, QuizSubmission } from '@/lib/mockData'
 import { LessonContent } from '@/components/lesson/LessonContent'
 import { Checkbox } from '@/components/ui/checkbox'
+import { apiGet } from '@/lib/api'
 
 export default function TeacherStudentQuizPage({
   params,
@@ -27,8 +28,8 @@ export default function TeacherStudentQuizPage({
       setError(null)
       try {
         const [quizRes, submissionRes] = await Promise.all([
-          fetch(`/api/quizzes/${quizId}`, { cache: 'no-store' }),
-          fetch(`/api/students/${studentId}/quizzes/${quizId}/submission`, { cache: 'no-store' }),
+          apiGet(`/api/quizzes/${quizId}`, { cache: 'no-store' }),
+          apiGet(`/api/students/${studentId}/quizzes/${quizId}/submission`, { cache: 'no-store' }),
         ])
 
         if (quizRes.status === 404 || submissionRes.status === 404) {
@@ -45,7 +46,7 @@ export default function TeacherStudentQuizPage({
 
         const courseId = quizData.quiz?.courseId ?? quizData.courseId ?? submissionData.courseId
         if (courseId) {
-          const courseRes = await fetch(`/api/courses/${courseId}`, { cache: 'no-store' })
+          const courseRes = await apiGet(`/api/courses/${courseId}`, { cache: 'no-store' })
           if (courseRes.ok) {
             setCourse((await courseRes.json()) as Course)
           }

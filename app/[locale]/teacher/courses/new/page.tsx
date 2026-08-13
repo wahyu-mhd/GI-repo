@@ -5,6 +5,7 @@ import {useTranslations} from 'next-intl'
 import {useRouter} from '@/navigation'
 import {Grade, Stage, Subject} from '@/lib/mockData'
 import {createClient} from '@/lib/supabase/client'
+import {apiPost} from '@/lib/api'
 
 const STAGES: Stage[] = ['elementary', 'junior', 'senior']
 const GRADES: Grade[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
@@ -99,18 +100,14 @@ export default function TeacherNewCoursePage() {
         throw new Error('Missing teacher id')
       }
 
-      const res = await fetch('/api/courses', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          title,
-          description,
-          stage,
-          grade,
-          subject,
-          teacherId,
-          teacherName
-        })
+      const res = await apiPost('/api/courses', {
+        title,
+        description,
+        stage,
+        grade,
+        subject,
+        teacherId,
+        teacherName
       })
 
       if (!res.ok) {

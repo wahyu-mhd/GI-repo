@@ -18,14 +18,15 @@ import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 
 export async function DELETE(
   _req: Request,
-  { params }: { params: { enrollmentId: string } }
+  { params }: { params: Promise<{ enrollmentId: string }> }
 ) {
+  const { enrollmentId } = await params
   const supabase = createSupabaseAdminClient()
 
   const { error } = await supabase
     .from('enrollments')
     .delete()
-    .eq('id', params.enrollmentId)
+    .eq('id', enrollmentId)
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 })

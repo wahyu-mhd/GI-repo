@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/navigation'
+import { apiDelete, apiGet } from '@/lib/api'
 
 type Course = { id: string; title: string }
 type Module = { id: string; title: string }
@@ -30,9 +31,9 @@ export default function TeacherLessonsPage() {
       setError(null)
       try {
         const [coursesRes, modulesRes, lessonsRes] = await Promise.all([
-          fetch('/api/courses', { cache: 'no-store' }),
-          fetch(`/api/courses/${courseId}/modules?pruneEmpty=1`, { cache: 'no-store' }),
-          fetch(`/api/courses/${courseId}/lessons`, { cache: 'no-store' }),
+          apiGet('/api/courses', { cache: 'no-store' }),
+          apiGet(`/api/courses/${courseId}/modules?pruneEmpty=1`, { cache: 'no-store' }),
+          apiGet(`/api/courses/${courseId}/lessons`, { cache: 'no-store' }),
         ])
 
         if (!coursesRes.ok) throw new Error('Failed to load courses')
@@ -89,7 +90,7 @@ export default function TeacherLessonsPage() {
     setDeletingId(id)
     setError(null)
     try {
-      const res = await fetch(`/api/lessons/${id}`, { method: 'DELETE' })
+      const res = await apiDelete(`/api/lessons/${id}`)
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
         throw new Error(data.error || 'Failed to delete lesson')

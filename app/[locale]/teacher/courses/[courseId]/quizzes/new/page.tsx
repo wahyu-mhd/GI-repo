@@ -33,6 +33,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 
 import { Input } from '@/components/ui/input'
+import { apiGet, apiPost } from '@/lib/api'
 
 type QuestionType = 'single' | 'multiple' | 'short' | 'long'
 type Question = {
@@ -198,20 +199,16 @@ export default function NewQuizPage(){
         ) {
           throw new Error(t('endBeforeStart'))
         }
-        const res = await fetch(`/api/courses/${courseId}/quizzes`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            title: values.title,
-            description: values.description,
-            maxAttempts: Number.isFinite(parsedMaxAttempts) ? parsedMaxAttempts : undefined,
-            timeLimitMinutes: Number.isFinite(parsedTimeLimit) ? parsedTimeLimit : undefined,
-            availableFrom: normalizedAvailableFrom,
-            availableUntil: normalizedAvailableUntil,
-            showScoreToStudent: values.showScoreToStudent ?? true,
-            showCorrectAnswersToStudent: values.showCorrectAnswersToStudent ?? true,
-            questions: sanitizedQuestions,
-          }),
+        const res = await apiPost(`/api/courses/${courseId}/quizzes`, {
+          title: values.title,
+          description: values.description,
+          maxAttempts: Number.isFinite(parsedMaxAttempts) ? parsedMaxAttempts : undefined,
+          timeLimitMinutes: Number.isFinite(parsedTimeLimit) ? parsedTimeLimit : undefined,
+          availableFrom: normalizedAvailableFrom,
+          availableUntil: normalizedAvailableUntil,
+          showScoreToStudent: values.showScoreToStudent ?? true,
+          showCorrectAnswersToStudent: values.showCorrectAnswersToStudent ?? true,
+          questions: sanitizedQuestions,
         })
         if (!res.ok) throw new Error(t('saveQuizError'))
         router.push(`/teacher/courses/${courseId}/quizzes`, { locale })
@@ -299,7 +296,7 @@ export default function NewQuizPage(){
     useEffect(() => {
         const load = async () => {
         try {
-            const res = await fetch('/api/courses', { cache: 'no-store' })
+            const res = await apiGet('/api/courses', { cache: 'no-store' })
             const courses = (await res.json()) as Course[]
             const found = courses.find(c => c.id === courseId) ?? null
             setCourse(found)

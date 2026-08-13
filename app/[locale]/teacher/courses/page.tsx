@@ -5,6 +5,7 @@ import {useTranslations} from 'next-intl'
 import {Link, useRouter} from '@/navigation'
 import {Course} from '@/lib/mockData'
 import {createClient} from '@/lib/supabase/client'
+import {apiGet} from '@/lib/api'
 
 export default function TeacherCoursesPage() {
   const t = useTranslations('teacher.courses')
@@ -23,7 +24,7 @@ export default function TeacherCoursesPage() {
   useEffect(() => {
     const load = async () => {
       try {
-        const res = await fetch('/api/courses', {cache: 'no-store'})
+        const res = await apiGet('/api/courses', {cache: 'no-store'})
         if (!res.ok) throw new Error('Failed to load courses')
         const data = (await res.json()) as Course[]
         setCourses(data)

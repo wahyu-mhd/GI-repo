@@ -6,6 +6,7 @@ import {useTranslations} from 'next-intl'
 import {Link} from '@/navigation'
 import type {Course, Quiz, QuizQuestion, QuizSubmission} from '@/lib/mockData'
 import {LessonContent} from '@/components/lesson/LessonContent'
+import {apiGet, apiPost} from '@/lib/api'
 
 type Params = {courseId: string; quizId: string} | Promise<{courseId: string; quizId: string}>
 type Props = {params: Params}
@@ -63,8 +64,8 @@ export default function QuizPage({params}: Props) {
       setError(null)
       try {
         const [courseRes, quizRes] = await Promise.all([
-          fetch(`/api/courses/${courseId}`, {cache: 'no-store'}),
-          fetch(`/api/quizzes/${quizId}`, {cache: 'no-store'})
+          apiGet(`/api/courses/${courseId}`, {cache: 'no-store'}),
+          apiGet(`/api/quizzes/${quizId}`, {cache: 'no-store'})
         ])
         if (courseRes.status === 404 || quizRes.status === 404) {
           setError(t('notFound'))
@@ -178,11 +179,7 @@ export default function QuizPage({params}: Props) {
     }
     setSubmitting(true)
     setSubmitError(null)
-    fetch(`/api/students/${studentId}/quizzes/${quizId}/submission`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({answers, courseId})
-    })
+    apiPost(`/api/students/${studentId}/quizzes/${quizId}/submission`, {answers, courseId})
       .then(async res => {
         if (!res.ok) {
           const detail = await res.json().catch(() => null)

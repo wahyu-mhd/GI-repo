@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import type { Quiz, QuizQuestion } from '@/lib/mockData'
 import { RichTextEditor } from '@/components/editor/RichTextEditor'
+import { apiGet, apiPut } from '@/lib/api'
 
 type Props = {
   params: Promise<{ courseId: string; quizId: string }>
@@ -92,7 +93,7 @@ export default function EditQuizPage({ params }: Props) {
       setLoading(true)
       setError(null)
       try {
-        const res = await fetch(`/api/quizzes/${quizId}`, { cache: 'no-store' })
+        const res = await apiGet(`/api/quizzes/${quizId}`, { cache: 'no-store' })
         if (!res.ok) throw new Error(t('loadQuizError'))
         const data = await res.json()
         const loadedQuiz: Quiz = data.quiz ?? data
@@ -298,11 +299,7 @@ export default function EditQuizPage({ params }: Props) {
           return base
         }),
       }
-      const res = await fetch(`/api/quizzes/${quizId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
+      const res = await apiPut(`/api/quizzes/${quizId}`, payload)
       if (!res.ok) {
         const detail = await res.json().catch(() => null)
         throw new Error(detail?.error || t('updateFailed'))

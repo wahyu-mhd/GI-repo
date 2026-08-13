@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { getCourseByIdFile } from '@/lib/courseFileStore'
+import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 import { getQuizByIdFile, getQuestionsByQuizFile } from '@/lib/quizFileStore'
 import { PrintButton } from '@/components/teacher/PrintButton'
 import { LessonContent } from '@/components/lesson/LessonContent'
@@ -25,7 +25,10 @@ export default async function QuizPrintPage({
   params,
 }: { params: Promise<{ courseId: string; quizId: string }> }) {
   const { courseId, quizId } = await params
-  const course = await getCourseByIdFile(courseId)
+
+  const supabase = createSupabaseAdminClient()
+  const { data: courseData } = await supabase.from('courses').select('id, title').eq('id', courseId).single()
+  const course = courseData ? { id: courseData.id, title: courseData.title } : undefined
   const quiz = await getQuizByIdFile(quizId)
   if (!course || !quiz || quiz.courseId !== courseId) return notFound()
   const questions = await getQuestionsByQuizFile(quizId)

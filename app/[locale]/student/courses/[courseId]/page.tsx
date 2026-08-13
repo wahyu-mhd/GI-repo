@@ -9,6 +9,7 @@ import { loadMockSession } from '@/lib/sessionMock'
 import { CourseAnnouncements } from '@/components/announcements/CourseAnnouncements'
 import { CourseQuestions } from '@/components/questions/CourseQuestions'
 import { Input } from '@/components/ui/input'
+import { apiGet, apiPut } from '@/lib/api'
 
 type Props = {
   params: Promise<{ courseId: string }>
@@ -55,11 +56,11 @@ export default function StudentCourseDetailPage({ params }: Props) {
       setError(null)
       try {
         const [courseRes, enrollRes, modulesRes, lessonsRes, quizzesRes] = await Promise.all([
-          fetch(`/api/courses/${courseId}`, { cache: 'no-store' }),
-          fetch('/api/superuser/enrollments', { cache: 'no-store' }),
-          fetch(`/api/courses/${courseId}/modules`, { cache: 'no-store' }),
-          fetch(`/api/courses/${courseId}/lessons`, { cache: 'no-store' }),
-          fetch(`/api/courses/${courseId}/quizzes`, { cache: 'no-store' }),
+          apiGet(`/api/courses/${courseId}`, { cache: 'no-store' }),
+          apiGet('/api/superuser/enrollments', { cache: 'no-store' }),
+          apiGet(`/api/courses/${courseId}/modules`, { cache: 'no-store' }),
+          apiGet(`/api/courses/${courseId}/lessons`, { cache: 'no-store' }),
+          apiGet(`/api/courses/${courseId}/quizzes`, { cache: 'no-store' }),
         ])
         if (courseRes.status === 404) {
           setError(t('notFound'))
@@ -86,7 +87,7 @@ export default function StudentCourseDetailPage({ params }: Props) {
         setAuthorized(true)
 
         // Feedback load after authorization
-        const feedbackRes = await fetch(
+        const feedbackRes = await apiGet(
           `/api/feedback?studentId=${studentId}&courseId=${courseId}`,
           { cache: 'no-store' }
         )
@@ -168,11 +169,7 @@ export default function StudentCourseDetailPage({ params }: Props) {
 
   const markAsRead = async (id: string) => {
     try {
-      const res = await fetch(`/api/feedback/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ read: true }),
-      })
+      const res = await apiPut(`/api/feedback/${id}`, { read: true })
       if (!res.ok) return
       const updated = (await res.json()) as Feedback
       setFeedback(prev =>

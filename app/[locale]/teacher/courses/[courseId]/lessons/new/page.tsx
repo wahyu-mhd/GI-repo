@@ -4,6 +4,7 @@
 import { useEffect, useState, FormEvent } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { RichTextEditor } from '@/components/editor/RichTextEditor'
+import { apiGet, apiPost } from '@/lib/api'
 // import { Course, Module } from '@/lib/mockData' // or define a local type
 // import { createLesson } from '@/lib/db' // if you keep lessons in-memory
 
@@ -43,8 +44,8 @@ export default function NewLessonPage() {
     const load = async () => {
         try {
         const [coursesRes, modulesRes] = await Promise.all([
-            fetch('/api/courses', { cache: 'no-store' }),
-            fetch(`/api/courses/${courseId}/modules`, { cache: 'no-store' }),
+            apiGet('/api/courses', { cache: 'no-store' }),
+            apiGet(`/api/courses/${courseId}/modules`, { cache: 'no-store' }),
         ])
         const courses = await coursesRes.json()
         const modulesData = await modulesRes.json()
@@ -65,10 +66,8 @@ export default function NewLessonPage() {
     if (!newModuleTitle.trim() || !courseId) return
     setCreatingModule(true)
     try {
-      const res = await fetch(`/api/courses/${courseId}/modules`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: newModuleTitle.trim() }),
+      const res = await apiPost(`/api/courses/${courseId}/modules`, {
+        title: newModuleTitle.trim(),
       })
       if (!res.ok) throw new Error('Failed to create module')
       const created: Module = await res.json()
@@ -96,15 +95,11 @@ export default function NewLessonPage() {
 //   }
     const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    await fetch('/api/lessons', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        moduleId: moduleId || undefined,
-        courseId,
-        title,
-        content,
-      }),
+    await apiPost('/api/lessons', {
+      moduleId: moduleId || undefined,
+      courseId,
+      title,
+      content,
     })
     router.push(`/teacher/courses/${course.id}/lessons`)
   }

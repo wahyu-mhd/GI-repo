@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import type { Course, Stage } from '@/lib/mockData'
+import { apiPut } from '@/lib/api'
 
 type Props = {
   course: Course
@@ -15,7 +16,7 @@ export function EditCourseForm({ course }: Props) {
   const router = useRouter()
   const [title, setTitle] = useState(course.title)
   const [description, setDescription] = useState(course.description)
-  const [grade, setGrade] = useState(course.grade)
+  const [grade, setGrade] = useState<number>(course.grade)
   const [stage, setStage] = useState<Stage>(course.stage)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -32,15 +33,11 @@ export function EditCourseForm({ course }: Props) {
     setError(null)
     setSuccess(false)
     try {
-      const res = await fetch(`/api/courses/${course.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          description,
-          grade: Number(grade),
-          stage,
-        }),
+      const res = await apiPut(`/api/courses/${course.id}`, {
+        title,
+        description,
+        grade: Number(grade),
+        stage,
       })
       if (!res.ok) {
         const detail = await res.json().catch(() => null)

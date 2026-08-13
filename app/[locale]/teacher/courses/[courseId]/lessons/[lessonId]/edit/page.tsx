@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { RichTextEditor } from '@/components/editor/RichTextEditor'
 import { LessonContent } from '@/components/lesson/LessonContent'
+import { apiGet, apiPost, apiPut } from '@/lib/api'
 
 type Course = { id: string; title: string }
 type Module = { id: string; title: string }
@@ -36,9 +37,9 @@ export default function EditLessonPage() {
       setError(null)
       try {
         const [coursesRes, modulesRes, lessonRes] = await Promise.all([
-          fetch('/api/courses', { cache: 'no-store' }),
-          fetch(`/api/courses/${courseId}/modules`, { cache: 'no-store' }),
-          fetch(`/api/lessons/${lessonId}`, { cache: 'no-store' }),
+          apiGet('/api/courses', { cache: 'no-store' }),
+          apiGet(`/api/courses/${courseId}/modules`, { cache: 'no-store' }),
+          apiGet(`/api/lessons/${lessonId}`, { cache: 'no-store' }),
         ])
 
         if (!coursesRes.ok) throw new Error('Failed to load courses')
@@ -75,15 +76,11 @@ export default function EditLessonPage() {
     if (!lessonId) return
     try {
       setSaving(true)
-      const res = await fetch(`/api/lessons/${lessonId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          moduleId: moduleId || undefined,
-          courseId,
-          title,
-          content,
-        }),
+      const res = await apiPut(`/api/lessons/${lessonId}`, {
+        moduleId: moduleId || undefined,
+        courseId,
+        title,
+        content,
       })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
@@ -102,10 +99,8 @@ export default function EditLessonPage() {
     setCreatingModule(true)
     setError(null)
     try {
-      const res = await fetch(`/api/courses/${courseId}/modules`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: newModuleTitle.trim() }),
+      const res = await apiPost(`/api/courses/${courseId}/modules`, {
+        title: newModuleTitle.trim(),
       })
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))

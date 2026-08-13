@@ -1,8 +1,8 @@
-import {createNavigation} from 'next-intl/navigation';
+import { createNavigation } from 'next-intl/navigation';
 
-import {defaultLocale, localePrefix, locales} from './i18n';
+import { defaultLocale, localePrefix, locales } from './i18n';
 
-export const {Link, redirect, usePathname, useRouter, useSearchParams} = createNavigation({
+export const { Link, redirect, usePathname, useRouter } = createNavigation({
   locales,
   defaultLocale,
   localePrefix
