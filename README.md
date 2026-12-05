@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Parents LMS
 
-## Getting Started
+Parents LMS is a multilingual learning-management application for students,
+teachers, and administrators. It is built with Next.js, React, TypeScript,
+Tailwind CSS, and Supabase integrations.
 
-First, run the development server:
+## Requirements
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Node.js 20 or newer
+- npm 10 or newer
+- A Supabase project for authenticated/data-backed environments
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Install dependencies:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```bash
+   npm ci
+   ```
 
-## Learn More
+2. Create a local environment file and fill in the values for your services:
 
-To learn more about Next.js, take a look at the following resources:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   Never commit `.env` or any real credentials. The committed
+   [`.env.example`](.env.example) contains placeholders only.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+3. Start the development server:
 
-## Deploy on Vercel
+   ```bash
+   npm run dev
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   Open <http://localhost:3000>.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Available scripts
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Next.js development server using webpack |
+| `npm run build` | Create a production build |
+| `npm start` | Serve a production build |
+| `npm run lint` | Run ESLint |
+| `npm audit` | Check installed packages for published advisories |
+
+## Data and privacy
+
+The `data/` directory is a local file-store used by the development fallback
+implementation. Its JSON records and mock email logs are intentionally ignored
+by Git because they can contain user information, submissions, or credentials.
+Fresh checkouts receive seed data from the code where applicable and create
+local files only when the file-store is used.
+
+Do not use real personal information in local fixtures. Use a managed database
+and a proper email provider for shared or production environments.
+
+## Project structure
+
+- `app/` — pages, layouts, and API routes
+- `components/` — reusable UI components
+- `lib/` — data access, Supabase clients, and shared utilities
+- `messages/` — English and Indonesian translations
+- `public/` — static assets
+
+## Security notes
+
+The repository was checked for common credential formats and no API-key or
+private-key patterns were found in reachable commits. Older commits do contain
+personal information and temporary mock passwords in historical data files;
+those commits should not be treated as a clean public history. If this repository
+has been shared, rotate any real credentials and use an approved Git history
+rewrite before publishing it.
