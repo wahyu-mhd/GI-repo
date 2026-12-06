@@ -1,6 +1,6 @@
 'use client'
 
-import {use, useEffect, useMemo, useRef, useState} from 'react'
+import {use, useEffect, useRef, useState} from 'react'
 import {notFound} from 'next/navigation'
 import {useTranslations} from 'next-intl'
 import {Link} from '@/navigation'
@@ -8,18 +8,10 @@ import type {Course, Quiz, QuizQuestion, QuizSubmission} from '@/lib/mockData'
 import {LessonContent} from '@/components/lesson/LessonContent'
 import {apiGet, apiPost} from '@/lib/api'
 
-type Params = {courseId: string; quizId: string} | Promise<{courseId: string; quizId: string}>
-type Props = {params: Params}
-
-function unwrapParams(params: Params) {
-  if (params && typeof (params as any).then === 'function') {
-    return use(params as Promise<{courseId: string; quizId: string}>)
-  }
-  return params as {courseId: string; quizId: string}
-}
+type Props = {params: Promise<{courseId: string; quizId: string}>}
 
 export default function QuizPage({params}: Props) {
-  const {courseId, quizId} = unwrapParams(params)
+  const {courseId, quizId} = use(params)
   const t = useTranslations('student.quiz')
   const studentId = 'user-student-1'
   const [course, setCourse] = useState<Course | null>(null)

@@ -19,10 +19,11 @@ export function SubSuperToolbarPlugin() {
 
   const $updateToolbar = (selection: BaseSelection) => {
     if ($isRangeSelection(selection) || $isTableSelection(selection)) {
-      // @ts-ignore
-      setIsSubscript(selection.hasFormat("subscript"))
-      // @ts-ignore
-      setIsSuperscript(selection.hasFormat("superscript"))
+      const formatSelection = selection as BaseSelection & {
+        hasFormat: (format: string) => boolean
+      }
+      setIsSubscript(formatSelection.hasFormat("subscript"))
+      setIsSuperscript(formatSelection.hasFormat("superscript"))
     }
   }
 

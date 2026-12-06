@@ -41,8 +41,8 @@ export async function PUT(
 
   let moduleId = body.moduleId ?? existing.moduleId
   if (body.moduleId) {
-    const module = await getModuleByIdFile(body.moduleId)
-    if (!module) {
+    const lessonModule = await getModuleByIdFile(body.moduleId)
+    if (!lessonModule) {
       return NextResponse.json({ error: 'Invalid moduleId' }, { status: 400 })
     }
   } else if (!moduleId && body.courseId) {

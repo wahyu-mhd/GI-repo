@@ -127,7 +127,7 @@ export default function NewLessonPage() {
             </select>
           ) : (
             <p className="text-xs text-slate-500">
-              No modules yet. Saving will create a default "General" module for this course.
+              No modules yet. Saving will create a default &quot;General&quot; module for this course.
             </p>
           )}
         </div>

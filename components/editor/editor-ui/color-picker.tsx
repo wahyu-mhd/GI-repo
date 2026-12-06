@@ -81,8 +81,7 @@ function composeRefs<T>(...refs: PossibleRef<T>[]): React.RefCallback<T> {
  * Accepts callback refs and RefObject(s)
  */
 function useComposedRefs<T>(...refs: PossibleRef<T>[]): React.RefCallback<T> {
-  // biome-ignore lint/correctness/useExhaustiveDependencies: we want to memoize by all values
-  return React.useCallback(composeRefs(...refs), refs)
+  return composeRefs(...refs)
 }
 
 type InputValue = string[] | string
@@ -116,23 +115,6 @@ function VisuallyHiddenInput<T = InputValue>(
     [type]
   )
   const inputRef = React.useRef<HTMLInputElement>(null)
-
-  const prevValueRef = React.useRef<{
-    value: T | boolean | undefined
-    previous: T | boolean | undefined
-  }>({
-    value: isCheckInput ? checked : value,
-    previous: isCheckInput ? checked : value,
-  })
-
-  const prevValue = React.useMemo(() => {
-    const currentValue = isCheckInput ? checked : value
-    if (prevValueRef.current.value !== currentValue) {
-      prevValueRef.current.previous = prevValueRef.current.value
-      prevValueRef.current.value = currentValue
-    }
-    return prevValueRef.current.previous
-  }, [isCheckInput, value, checked])
 
   const [controlSize, setControlSize] = React.useState<{
     width?: number
@@ -189,8 +171,6 @@ function VisuallyHiddenInput<T = InputValue>(
     const inputProto = window.HTMLInputElement.prototype
     const propertyKey = isCheckInput ? "checked" : "value"
     const eventType = isCheckInput ? "click" : "input"
-    const currentValue = isCheckInput ? checked : value
-
     const serializedCurrentValue = isCheckInput
       ? checked
       : typeof value === "object" && value !== null
@@ -201,12 +181,12 @@ function VisuallyHiddenInput<T = InputValue>(
 
     const setter = descriptor?.set
 
-    if (prevValue !== currentValue && setter) {
+    if (setter) {
       const event = new Event(eventType, { bubbles })
       setter.call(input, serializedCurrentValue)
       input.dispatchEvent(event)
     }
-  }, [prevValue, value, checked, bubbles, isCheckInput])
+  }, [value, checked, bubbles, isCheckInput])
 
   const composedStyle = React.useMemo<React.CSSProperties>(() => {
     return {
@@ -867,16 +847,16 @@ const ColorPickerRoot = React.memo((props: ColorPickerRootProps) => {
     </ColorPickerStoreContext.Provider>
   )
 })
+ColorPickerRoot.displayName = "ColorPickerRoot"
 
-interface ColorPickerRootImplProps
-  extends Omit<
-    ColorPickerRootProps,
-    | "defaultValue"
-    | "onValueChange"
-    | "format"
-    | "defaultFormat"
-    | "onFormatChange"
-  > {}
+type ColorPickerRootImplProps = Omit<
+  ColorPickerRootProps,
+  | "defaultValue"
+  | "onValueChange"
+  | "format"
+  | "defaultFormat"
+  | "onFormatChange"
+>
 
 function ColorPickerRootImpl(props: ColorPickerRootImplProps) {
   const {
@@ -943,7 +923,7 @@ function ColorPickerRootImpl(props: ColorPickerRootImplProps) {
       store.setOpen(newOpen)
       onOpenChange?.(newOpen)
     },
-    [store.setOpen, onOpenChange]
+    [store, onOpenChange]
   )
 
   const RootPrimitive = asChild ? Slot : "div"
@@ -992,8 +972,7 @@ function ColorPickerRootImpl(props: ColorPickerRootImplProps) {
   )
 }
 
-interface ColorPickerTriggerProps
-  extends React.ComponentProps<typeof PopoverTrigger> {}
+type ColorPickerTriggerProps = React.ComponentProps<typeof PopoverTrigger>
 
 function ColorPickerTrigger(props: ColorPickerTriggerProps) {
   const { asChild, ...triggerProps } = props
@@ -1008,8 +987,7 @@ function ColorPickerTrigger(props: ColorPickerTriggerProps) {
   )
 }
 
-interface ColorPickerContentProps
-  extends React.ComponentProps<typeof PopoverContent> {}
+type ColorPickerContentProps = React.ComponentProps<typeof PopoverContent>
 
 function ColorPickerContent(props: ColorPickerContentProps) {
   const { asChild, className, children, ...popoverContentProps } = props
@@ -1152,8 +1130,7 @@ function ColorPickerArea(props: ColorPickerAreaProps) {
   )
 }
 
-interface ColorPickerHueSliderProps
-  extends React.ComponentProps<typeof SliderPrimitive.Root> {}
+type ColorPickerHueSliderProps = React.ComponentProps<typeof SliderPrimitive.Root>
 
 function ColorPickerHueSlider(props: ColorPickerHueSliderProps) {
   const { className, ...sliderProps } = props
@@ -1198,8 +1175,7 @@ function ColorPickerHueSlider(props: ColorPickerHueSliderProps) {
   )
 }
 
-interface ColorPickerAlphaSliderProps
-  extends React.ComponentProps<typeof SliderPrimitive.Root> {}
+type ColorPickerAlphaSliderProps = React.ComponentProps<typeof SliderPrimitive.Root>
 
 function ColorPickerAlphaSlider(props: ColorPickerAlphaSliderProps) {
   const { className, ...sliderProps } = props
@@ -1315,8 +1291,7 @@ function ColorPickerSwatch(props: ColorPickerSwatchProps) {
   )
 }
 
-interface ColorPickerEyeDropperProps
-  extends React.ComponentProps<typeof Button> {}
+type ColorPickerEyeDropperProps = React.ComponentProps<typeof Button>
 
 function ColorPickerEyeDropper(props: ColorPickerEyeDropperProps) {
   const { children, size, ...buttonProps } = props

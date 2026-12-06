@@ -96,6 +96,7 @@ export async function getQuizByIdFile(id: string): Promise<Quiz | undefined> {
 export type UpsertQuizQuestionInput = Omit<QuizQuestion, 'quizId' | 'id'> & {
   id?: string
   questionText?: string
+  text?: string
 }
 
 export async function updateQuizFile(id: string, patch: Partial<Omit<Quiz, 'id'>>): Promise<Quiz | undefined> {
@@ -126,7 +127,7 @@ export async function replaceQuizQuestions(
   const normalized: QuizQuestion[] = questions.map((q, idx) => ({
     id: q.id ?? `qq-${now}-${idx}`,
     quizId,
-    questionText: q.questionText ?? (q as any).text ?? '',
+    questionText: q.questionText ?? q.text ?? '',
     type: q.type,
     choices: q.choices,
     correctIndex: q.correctIndex,

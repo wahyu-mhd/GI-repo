@@ -4,8 +4,8 @@ import type { JSX } from 'react'
 function lexicalJsonToPlainText(raw: string | undefined): string {
   if (!raw) return ''
   try {
-    const parsed = JSON.parse(raw) as { root?: { children?: any[] } }
-    const visit = (node: any): string => {
+    const parsed = JSON.parse(raw) as LexicalNode
+    const visit = (node: LexicalNode | undefined): string => {
       if (!node) return ''
       if (typeof node.text === 'string') return node.text
       if (Array.isArray(node.children)) return node.children.map(visit).join('')
@@ -124,6 +124,7 @@ function linkifyText(
 
 type LexicalNode = {
   type: string
+  root?: LexicalNode
   format?: number
   text?: string
   children?: LexicalNode[]

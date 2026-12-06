@@ -173,7 +173,7 @@ export async function PUT(
     }
 
     const sanitized: UpsertQuizQuestionInput[] = incoming.map((q, idx) => {
-      const text = (q.questionText ?? (q as any).text ?? '').trim()
+      const text = (q.questionText ?? q.text ?? '').trim()
       if (!text) {
         throw new Error(`Question ${idx + 1} text is required`)
       }
