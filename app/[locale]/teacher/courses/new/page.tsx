@@ -4,8 +4,7 @@ import {FormEvent, useEffect, useMemo, useState} from 'react'
 import {useTranslations} from 'next-intl'
 import {useRouter} from '@/navigation'
 import {Grade, Stage, Subject} from '@/lib/mockData'
-import {createClient} from '@/lib/supabase/client'
-import {apiPost} from '@/lib/api'
+import {apiGet, apiPost} from '@/lib/api'
 
 const STAGES: Stage[] = ['elementary', 'junior', 'senior']
 const GRADES: Grade[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
@@ -23,7 +22,6 @@ const SUBJECTS: Subject[] = [
 export default function TeacherNewCoursePage() {
   const t = useTranslations('teacher.newCourse')
   const router = useRouter()
-  const supabase = useMemo(() => createClient(), [])
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [stage, setStage] = useState<Stage>('elementary')
@@ -36,36 +34,25 @@ export default function TeacherNewCoursePage() {
 
   useEffect(() => {
     const loadTeacher = async () => {
-      const {data: {user}, error: userError} = await supabase.auth.getUser()
-
-      if (userError || !user) {
+      const response = await apiGet('/api/auth/me', {cache: 'no-store'})
+      if (!response.ok) {
         setError('Please log in as a teacher.')
         router.push('/auth/login?as=teacher&redirectTo=/teacher/courses/new')
         return
       }
 
-      const {data: profile, error: profileError} = await supabase
-        .from('profiles')
-        .select('id, display_name, role')
-        .eq('id', user.id)
-        .single()
-
-      if (profileError) {
-        setError(profileError.message)
-        return
-      }
-
-      if (profile?.role !== 'teacher') {
+      const {profile} = await response.json()
+      if (profile.role !== 'teacher') {
         setError('You must be logged in as a teacher to create a course.')
         return
       }
 
       setTeacherId(profile.id)
-      setTeacherName(profile.display_name ?? '')
+      setTeacherName(profile.displayName ?? '')
     }
 
     loadTeacher()
-  }, [router, supabase])
+  }, [router])
 
   const stageOptions = useMemo(
     () => ({

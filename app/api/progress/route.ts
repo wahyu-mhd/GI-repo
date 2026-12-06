@@ -5,12 +5,16 @@ import {
   upsertProgress,
 } from '@/lib/progressFileStore'
 import type { StudentProgress } from '@/lib/mockData'
+import { getAuthContext } from '@/lib/auth'
 
 export const runtime = 'nodejs'
 
 export async function GET(req: Request) {
+  const context = await getAuthContext()
+  if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
   const { searchParams } = new URL(req.url)
-  const studentId = searchParams.get('studentId')
+  const requestedStudentId = searchParams.get('studentId')
+  const studentId = context.profile.role === 'student' ? context.user.id : requestedStudentId
   const courseId = searchParams.get('courseId')
 
   const all = studentId ? await getProgressByStudent(studentId) : await listProgress()
@@ -23,7 +27,10 @@ export async function GET(req: Request) {
 
 export async function PUT(req: Request) {
   try {
+    const context = await getAuthContext()
+    if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
     const body = (await req.json()) as Partial<StudentProgress> & { studentId?: string; courseId?: string }
+    if (context.profile.role === 'student') body.studentId = context.user.id
     if (!body.studentId || !body.courseId) {
       return NextResponse.json({ error: 'studentId and courseId are required' }, { status: 400 })
     }

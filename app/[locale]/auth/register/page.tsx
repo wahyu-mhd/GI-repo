@@ -3,10 +3,12 @@
 
 import { useSearchParams } from "next/navigation"
 import { useState, Suspense } from "react"
+import { createClient } from '@/lib/supabase/client'
 
 function RegisterContent() {
   const params = useSearchParams()
-  const role = params.get("as") // student | teacher
+  const role = params.get("as") === 'teacher' ? 'teacher' : 'student'
+  const supabase = createClient()
 
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -44,12 +46,12 @@ function RegisterContent() {
               return
             }
             try {
-              const res = await fetch('/api/auth/register', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password, role })
+              const { error } = await supabase.auth.signUp({
+                email: email.trim(),
+                password,
+                options: { data: { role } },
               })
-              if (!res.ok) throw new Error('Registration failed')
+              if (error) throw error
               alert('Check your email for confirmation or login now.')
               window.location.href = `/auth/login?as=${role}`
             } catch (err) {
@@ -63,7 +65,7 @@ function RegisterContent() {
       </div>
 
       <p className="text-xs text-slate-500 mt-4">
-        (This form will connect to Supabase later.)
+        Your account and identity are managed by Supabase Auth.
       </p>
     </div>
   )

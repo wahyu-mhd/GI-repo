@@ -97,22 +97,21 @@ function LoginContent() {
               return
             }
 
-            const { data: profile, error: profileError } = await supabase
-              .from('profiles')
-              .select('role')
-              .eq('id', userId)
-              .single()
-
-            if (profileError) {
-              setLoginError(profileError.message)
+            const profileResponse = await fetch('/api/auth/me', { cache: 'no-store' })
+            if (!profileResponse.ok) {
+              await supabase.auth.signOut()
+              setLoginError('Your account profile could not be loaded.')
               return
             }
+            const { profile } = await profileResponse.json()
 
             if (role === 'teacher' && profile?.role !== 'teacher') {
+              await supabase.auth.signOut()
               setLoginError('You must be logged in as a teacher to view this page.')
               return
             }
             if (role === 'superuser' && profile?.role !== 'superuser') {
+              await supabase.auth.signOut()
               setLoginError('You must be logged in as a superuser to view this page.')
               return
             }
@@ -131,9 +130,9 @@ function LoginContent() {
               return
             }
 
-            if (profile?.role === 'superuser') {
+            if (profile.role === 'superuser') {
               router.push('/superuser')
-            } else if (profile?.role === 'teacher') {
+            } else if (profile.role === 'teacher') {
               router.push('/teacher/courses')
             } else {
               router.push('/student/courses')

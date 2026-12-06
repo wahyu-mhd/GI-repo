@@ -25,7 +25,6 @@ const seedUsers: User[] = [
   { id: 'user-super-1', name: 'Super Admin', role: 'superuser', email: 'super@example.com' },
   { id: 'user-teacher-1', name: 'Wahyu', role: 'teacher', email: 'wahyu@example.com', canManageStudents: false },
   { id: 'user-teacher-2', name: 'Mahendra', role: 'teacher', email: 'mahendra@example.com', canManageStudents: true },
-  { id: 'user-student-1', name: 'Student User', role: 'student', email: 'student@example.com' },
 ]
 
 const seedEnrollments: Enrollment[] = []

@@ -5,12 +5,16 @@ import {
   getFeedbackForStudentCourse,
   readFeedback,
 } from '@/lib/feedbackFileStore'
+import { getAuthContext } from '@/lib/auth'
 
 export const runtime = 'nodejs'
 
 export async function GET(req: Request) {
+  const context = await getAuthContext()
+  if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
   const url = new URL(req.url)
-  const studentId = url.searchParams.get('studentId') ?? undefined
+  const requestedStudentId = url.searchParams.get('studentId') ?? undefined
+  const studentId = context.profile.role === 'student' ? context.user.id : requestedStudentId
   const courseId = url.searchParams.get('courseId') ?? undefined
 
   if (studentId && courseId) {
@@ -28,6 +32,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const context = await getAuthContext()
+  if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
   const body = (await req.json()) as {
     studentId?: string
     courseId?: string
@@ -35,12 +41,13 @@ export async function POST(req: Request) {
     message?: string
   }
 
-  if (!body.studentId || !body.courseId || !body.message?.trim()) {
+  const studentId = context.profile.role === 'student' ? context.user.id : body.studentId
+  if (!studentId || !body.courseId || !body.message?.trim()) {
     return NextResponse.json({ error: 'studentId, courseId, and message are required' }, { status: 400 })
   }
 
   const entry = await addFeedback({
-    studentId: body.studentId,
+    studentId,
     courseId: body.courseId,
     teacherName: body.teacherName?.trim() || 'Teacher',
     message: body.message.trim(),
