@@ -13,7 +13,7 @@ type Props = {params: Promise<{courseId: string; quizId: string}>}
 export default function QuizPage({params}: Props) {
   const {courseId, quizId} = use(params)
   const t = useTranslations('student.quiz')
-  const studentId = 'user-student-1'
+  const [studentId, setStudentId] = useState<string | null>(null)
   const [course, setCourse] = useState<Course | null>(null)
   const [quiz, setQuiz] = useState<Quiz | null>(null)
   const [questions, setQuestions] = useState<QuizQuestion[]>([])
@@ -28,6 +28,20 @@ export default function QuizPage({params}: Props) {
   const [submitting, setSubmitting] = useState(false)
   const [timeLeftSeconds, setTimeLeftSeconds] = useState<number | null>(null)
   const autoSubmitRef = useRef(false)
+
+  useEffect(() => {
+    apiGet('/api/auth/me', {cache: 'no-store'})
+      .then(async response => {
+        if (!response.ok) throw new Error('Authentication required')
+        const context = await response.json()
+        setStudentId(context.user.id)
+      })
+      .catch(err => {
+        console.error(err)
+        setError(t('loadError'))
+        setLoading(false)
+      })
+  }, [t])
 
   const formatTime = (seconds: number | null) => {
     if (seconds === null) return ''
@@ -51,6 +65,7 @@ export default function QuizPage({params}: Props) {
   }
 
   useEffect(() => {
+    if (!studentId) return
     const load = async () => {
       setLoading(true)
       setError(null)
@@ -106,7 +121,7 @@ export default function QuizPage({params}: Props) {
       }
     }
     load()
-  }, [courseId, quizId, t])
+  }, [courseId, quizId, studentId, t])
 
   useEffect(() => {
     if (!quiz?.timeLimitMinutes) return
@@ -171,6 +186,7 @@ export default function QuizPage({params}: Props) {
     }
     setSubmitting(true)
     setSubmitError(null)
+    if (!studentId) return
     apiPost(`/api/students/${studentId}/quizzes/${quizId}/submission`, {answers, courseId})
       .then(async res => {
         if (!res.ok) {

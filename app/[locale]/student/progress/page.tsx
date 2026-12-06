@@ -4,14 +4,13 @@ import {useEffect, useMemo, useState} from 'react'
 import {useTranslations} from 'next-intl'
 import {Progress} from '@/components/ui/progress'
 import type {Course, StudentProgress} from '@/lib/mockData'
-import {loadMockSession} from '@/lib/sessionMock'
 import {apiGet} from '@/lib/api'
 
 type Enrollment = {id: string; courseId: string; studentId: string}
 
 export default function StudentProgressPage() {
   const t = useTranslations('student.progress')
-  const [studentId, setStudentId] = useState('user-student-1')
+  const [studentId, setStudentId] = useState<string | null>(null)
   const [progress, setProgress] = useState<StudentProgress[]>([])
   const [courses, setCourses] = useState<Course[]>([])
   const [enrollments, setEnrollments] = useState<Enrollment[]>([])
@@ -25,9 +24,18 @@ export default function StudentProgressPage() {
   }
 
   useEffect(() => {
-    const session = loadMockSession()
-    if (session?.id) setStudentId(session.id)
-  }, [])
+    apiGet('/api/auth/me', {cache: 'no-store'})
+      .then(async response => {
+        if (!response.ok) throw new Error('Authentication required')
+        const context = await response.json()
+        setStudentId(context.user.id)
+      })
+      .catch(err => {
+        console.error(err)
+        setError(t('loadError'))
+        setLoading(false)
+      })
+  }, [t])
 
   useEffect(() => {
     const load = async () => {

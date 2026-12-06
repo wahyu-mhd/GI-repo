@@ -7,6 +7,7 @@ import {
   saveQuizSubmission,
 } from '@/lib/quizFileStore'
 import type { QuizSubmissionResponse } from '@/lib/mockData'
+import { getAuthContext } from '@/lib/auth'
 
 export const runtime = 'nodejs'
 
@@ -15,6 +16,11 @@ export async function GET(
   { params }: { params: Promise<{ studentId: string; quizId: string }> }
 ) {
   const { studentId, quizId } = await params
+  const context = await getAuthContext()
+  if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+  if (context.profile.role === 'student' && context.user.id !== studentId) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
   const submission = await getSubmissionByStudentAndQuiz(studentId, quizId)
   if (!submission) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   return NextResponse.json(submission)
@@ -25,6 +31,11 @@ export async function POST(
   { params }: { params: Promise<{ studentId: string; quizId: string }> }
 ) {
   const { studentId, quizId } = await params
+  const context = await getAuthContext()
+  if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+  if (context.profile.role === 'student' && context.user.id !== studentId) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
   const body = (await req.json()) as Partial<{
     answers: Array<number | number[] | string | null>
     courseId: string

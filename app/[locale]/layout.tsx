@@ -7,6 +7,8 @@ import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server
 import LanguageSwitcher from '@/components/language-switcher';
 import { ThemeProvider } from '@/components/theme-provider';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { AuthSessionProvider } from '@/components/auth/AuthSessionProvider';
+import { LogoutButton } from '@/components/auth/LogoutButton';
 import { Link } from '@/navigation';
 import { locales } from '@/i18n';
 
@@ -37,6 +39,7 @@ export default async function LocaleLayout({
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       <ThemeProvider>
+        <AuthSessionProvider>
         <header className="border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
           <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
             <Link href="/" className="font-bold font-serif text-primary">
@@ -45,10 +48,12 @@ export default async function LocaleLayout({
             <div className="flex items-center gap-3 text-sm">
               <LanguageSwitcher />
               <ThemeToggle />
+              <LogoutButton />
             </div>
           </nav>
         </header>
         <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+        </AuthSessionProvider>
       </ThemeProvider>
     </NextIntlClientProvider>
   );

@@ -3,9 +3,8 @@
 import {useEffect, useMemo, useState} from 'react'
 import {useTranslations} from 'next-intl'
 import {Link} from '@/navigation'
-// import {loadMockSession, clearMockSession, type SessionUser} from '@/lib/sessionMock'
-import {createClient} from '@/lib/supabase/client'
 import {useRouter} from 'next/navigation'
+import {createClient} from '@/lib/supabase/client'
 import type {User, Enrollment} from '@/lib/userStore'
 import type {Course} from '@/lib/mockData'
 import type {CourseTeacher} from '@/lib/courseTeacherStore'
@@ -17,7 +16,7 @@ import {apiDelete, apiGet, apiPost, apiPut} from '@/lib/api'
 
 export default function SuperuserDashboardPage() {
   const t = useTranslations('superuser')
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
   const [authRole, setAuthRole] = useState<string | null>(null)
   const [authChecked, setAuthChecked] = useState(false)
@@ -81,13 +80,12 @@ export default function SuperuserDashboardPage() {
   })
 
   useEffect(() => {
-    // setSession(loadMockSession())
     // setHydrated(true)
      let mounted = true
 
     const checkAuth = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
+      const response = await apiGet('/api/auth/me', {cache: 'no-store'})
+      if (!response.ok) {
         if (mounted) {
           setAuthRole(null)
           setAuthChecked(true)
@@ -95,11 +93,7 @@ export default function SuperuserDashboardPage() {
         return
       }
 
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single()
+      const { profile } = await response.json()
 
       if (mounted) {
         setAuthRole(profile?.role ?? null)
@@ -113,7 +107,7 @@ export default function SuperuserDashboardPage() {
       mounted = false
     }
 
-  }, [supabase])
+  }, [])
 
   const loadData = async () => {
     setLoading(true)
@@ -510,8 +504,6 @@ export default function SuperuserDashboardPage() {
         <button
           className="text-sm text-red-600 hover:underline"
           onClick={async() => {
-            // clearMockSession()
-            // window.location.href = '/auth/login?as=teacher'
             await supabase.auth.signOut()
             router.push('/auth/login?as=teacher')
           }}
