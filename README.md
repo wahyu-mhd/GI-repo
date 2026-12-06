@@ -43,7 +43,30 @@ Tailwind CSS, and Supabase integrations.
 | `npm run build` | Create a production build |
 | `npm start` | Serve a production build |
 | `npm run lint` | Run ESLint |
+| `npm run typecheck` | Run TypeScript without emitting files |
+| `npm test` | Run the unit and integration test suites once |
+| `npm run test:watch` | Run Vitest in watch mode during development |
 | `npm audit` | Check installed packages for published advisories |
+
+## Development checks
+
+Before opening a pull request, run the same checks used by CI:
+
+```bash
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+The GitHub Actions workflow in [`.github/workflows/quality.yml`](.github/workflows/quality.yml)
+runs these checks for pull requests and pushes to `main`. A pull request should
+not be considered ready until the workflow is green.
+
+Tests live under `tests/unit` and `tests/integration` and use Vitest. Unit tests
+cover deterministic domain logic; integration tests cover boundaries such as
+request construction without requiring a running server or external services.
 
 ## Data and privacy
 
@@ -72,3 +95,14 @@ personal information and temporary mock passwords in historical data files;
 those commits should not be treated as a clean public history. If this repository
 has been shared, rotate any real credentials and use an approved Git history
 rewrite before publishing it.
+
+## Known limitations
+
+- The local file-store is a development fallback, not a replacement for a
+  transactional production database.
+- Authentication and email flows still include mock/local implementations and
+  need production service configuration.
+- The baseline test suite does not yet cover every API route, browser flow, or
+  Supabase interaction.
+- CI runs lint with the repository's existing warnings; warnings are visible in
+  the workflow, but only lint errors currently fail the check.
