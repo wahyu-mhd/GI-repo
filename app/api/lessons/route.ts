@@ -16,8 +16,8 @@ export async function POST(req: Request) {
     }
     const existing = await getModulesByCourseFile(body.courseId)
     const order = existing.length + 1
-    const module = await addModule({ courseId: body.courseId, title: 'General', order })
-    moduleId = module.id
+    const createdModule = await addModule({ courseId: body.courseId, title: 'General', order })
+    moduleId = createdModule.id
   }
 
   const lesson = await addLesson({

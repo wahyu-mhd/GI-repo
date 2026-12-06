@@ -3,13 +3,6 @@ import type { NextConfig } from 'next';
 
 const withNextIntl = createNextIntlPlugin('./i18n.ts');
 
-const nextConfig: any = {
-    eslint: {
-        ignoreDuringBuilds: true,
-    },
-    typescript: {
-        ignoreBuildErrors: true,
-    },
-};
+const nextConfig: NextConfig = {};
 
 export default withNextIntl(nextConfig);

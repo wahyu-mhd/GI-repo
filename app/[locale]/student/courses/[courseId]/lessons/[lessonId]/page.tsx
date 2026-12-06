@@ -25,7 +25,7 @@ export default async function LessonPage({ params }: Props) {
   if (!course || !lesson) return notFound()
 
   const modules = await getModulesByCourseFile(courseId)
-  const module = lesson.moduleId ? await getModuleByIdFile(lesson.moduleId) : undefined
+  const lessonModule = lesson.moduleId ? await getModuleByIdFile(lesson.moduleId) : undefined
   const belongsToCourse = modules.some(m => m.id === lesson.moduleId)
   if (!belongsToCourse) return notFound()
 
@@ -40,9 +40,9 @@ export default async function LessonPage({ params }: Props) {
             Back to course
           </Link>
           <h1 className="mt-1 text-2xl font-bold">{lesson.title}</h1>
-          {module && (
+          {lessonModule && (
             <p className="text-xs text-slate-500">
-              Course: {course.title} | Module: {module.title}
+              Course: {course.title} | Module: {lessonModule.title}
             </p>
           )}
         </div>

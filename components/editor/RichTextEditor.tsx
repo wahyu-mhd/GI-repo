@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   LexicalComposer,
   InitialConfigType,
@@ -127,7 +127,7 @@ export function RichTextEditor({ value, onChange, placeholder = 'Start typing...
       return toLexicalStateFromPlain(value)
     }
   }, [value])
-  const anchorElem = useRef<HTMLDivElement | null>(null)
+  const [anchorElem, setAnchorElem] = useState<HTMLDivElement | null>(null)
   const [isLinkEditMode, setIsLinkEditMode] = useState(false)
 
   const markdownTransformers = useMemo(
@@ -136,7 +136,7 @@ export function RichTextEditor({ value, onChange, placeholder = 'Start typing...
   )
 
   return (
-    <div ref={anchorElem} className="bg-background w-full overflow-hidden rounded-lg border">
+    <div ref={setAnchorElem} className="bg-background w-full overflow-hidden rounded-lg border">
       <LexicalComposer initialConfig={{ ...editorConfig, editorState }}>
         <TooltipProvider>
           <div className="flex flex-col gap-2">
@@ -201,11 +201,13 @@ export function RichTextEditor({ value, onChange, placeholder = 'Start typing...
               <LinkPlugin />
               <AutoLinkPlugin />
               <ImagesPlugin captionsEnabled />
-              <FloatingLinkEditorPlugin
-                anchorElem={anchorElem.current}
-                isLinkEditMode={isLinkEditMode}
-                setIsLinkEditMode={setIsLinkEditMode}
-              />
+              {anchorElem && (
+                <FloatingLinkEditorPlugin
+                  anchorElem={anchorElem}
+                  isLinkEditMode={isLinkEditMode}
+                  setIsLinkEditMode={setIsLinkEditMode}
+                />
+              )}
               <MarkdownShortcutPlugin transformers={markdownTransformers} />
               <OnChangePlugin
                 onChange={state => {

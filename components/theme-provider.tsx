@@ -15,17 +15,19 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
 const STORAGE_KEY = 'parents-lms-theme'
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>('light')
-  const [isReady, setIsReady] = useState(false)
+  const [theme, setTheme] = useState<Theme>(() => {
+    if (typeof window === 'undefined') return 'light'
+    const stored = localStorage.getItem(STORAGE_KEY)
+    return stored === 'dark' || stored === 'light' ? stored : 'light'
+  })
+  const [isReady] = useState(() => typeof window !== 'undefined')
 
   useEffect(() => {
     const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches
     const stored = (localStorage.getItem(STORAGE_KEY) as Theme | null) ?? undefined
     const initialTheme = stored ?? (prefersDark ? 'dark' : 'light')
 
-    setTheme(initialTheme)
     setDocumentTheme(initialTheme)
-    setIsReady(true)
   }, [])
 
   useEffect(() => {

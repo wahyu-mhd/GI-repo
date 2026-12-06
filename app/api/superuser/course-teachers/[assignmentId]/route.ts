@@ -27,14 +27,15 @@ export const dynamic = 'force-dynamic'
 
 export async function DELETE(
   _req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ assignmentId: string }> }
 ) {
+  const { assignmentId } = await params
   const supabase = createSupabaseAdminClient()
 
   const { error } = await supabase
     .from('course_teachers')
     .delete()
-    .eq('id', params.id)
+    .eq('id', assignmentId)
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 })

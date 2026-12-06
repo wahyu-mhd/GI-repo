@@ -29,11 +29,17 @@ type EditableQuestion = {
   skipPoints?: number
 }
 
+type LexicalNode = {
+  text?: string
+  children?: LexicalNode[]
+  root?: LexicalNode
+}
+
 function extractPlainText(input: string): string {
   if (!input) return ''
   try {
-    const json = JSON.parse(input)
-    const walk = (node: any): string => {
+    const json = JSON.parse(input) as LexicalNode
+    const walk = (node: LexicalNode | undefined): string => {
       if (!node) return ''
       if (typeof node.text === 'string') return node.text
       if (Array.isArray(node.children)) return node.children.map(walk).join(' ')
