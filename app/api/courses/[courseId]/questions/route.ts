@@ -5,6 +5,7 @@ import {
   getQuestionsForStudentCourse,
 } from '@/lib/courseQuestionFileStore'
 import { getAuthContext } from '@/lib/auth'
+import { requireCourseAccess } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 
@@ -15,6 +16,8 @@ export async function GET(
   const context = await getAuthContext()
   if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
   const { courseId } = await params
+  const access = await requireCourseAccess(context, courseId)
+  if (access) return access
   const url = new URL(req.url)
   const requestedStudentId = url.searchParams.get('studentId') ?? undefined
   const studentId = context.profile.role === 'student' ? context.user.id : requestedStudentId
@@ -35,6 +38,8 @@ export async function POST(
   const context = await getAuthContext()
   if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
   const { courseId } = await params
+  const access = await requireCourseAccess(context, courseId)
+  if (access) return access
   const body = (await req.json()) as {
     studentId?: string
     studentName?: string

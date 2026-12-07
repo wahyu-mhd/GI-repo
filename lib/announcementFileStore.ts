@@ -85,6 +85,11 @@ export async function getAnnouncementsByCourseFile(courseId: string): Promise<An
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 }
 
+export async function getAnnouncementByIdFile(announcementId: string): Promise<Announcement | undefined> {
+  const announcements = await readAnnouncements()
+  return announcements.find(announcement => announcement.id === announcementId)
+}
+
 // ---------------------------------------------------
 // Comments
 // ---------------------------------------------------

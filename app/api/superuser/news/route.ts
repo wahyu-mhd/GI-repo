@@ -1,15 +1,20 @@
 import { NextResponse } from 'next/server'
 import { addNews, readNews } from '@/lib/newsFileStore'
+import { requireSuperuser } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
+  const guard = await requireSuperuser()
+  if (guard.response) return guard.response
   const news = await readNews()
   return NextResponse.json(news)
 }
 
 export async function POST(req: Request) {
+  const guard = await requireSuperuser()
+  if (guard.response) return guard.response
   try {
     const body = (await req.json()) as {
       title?: string

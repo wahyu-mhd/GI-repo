@@ -8,6 +8,7 @@ import {
 } from '@/lib/quizFileStore'
 import type { QuizSubmissionResponse } from '@/lib/mockData'
 import { getAuthContext } from '@/lib/auth'
+import { requireCourseAccess } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 
@@ -21,6 +22,10 @@ export async function GET(
   if (context.profile.role === 'student' && context.user.id !== studentId) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
+  const quiz = await getQuizByIdFile(quizId)
+  if (!quiz) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  const access = await requireCourseAccess(context, quiz.courseId)
+  if (access) return access
   const submission = await getSubmissionByStudentAndQuiz(studentId, quizId)
   if (!submission) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   return NextResponse.json(submission)
@@ -47,6 +52,8 @@ export async function POST(
 
   const quiz = await getQuizByIdFile(quizId)
   if (!quiz) return NextResponse.json({ error: 'Quiz not found' }, { status: 404 })
+  const access = await requireCourseAccess(context, quiz.courseId)
+  if (access) return access
   const questions = await getQuestionsByQuizFile(quizId)
   if (questions.length === 0) {
     return NextResponse.json({ error: 'Quiz has no questions' }, { status: 400 })

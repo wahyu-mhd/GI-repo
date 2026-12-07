@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 import type { Stage } from '@/lib/mockData'
+import { getAuthContext } from '@/lib/auth'
+import { requireCourseAccess, requireTeacherOrSuperuser } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -10,6 +12,10 @@ export async function GET(
   { params }: { params: Promise<{ courseId: string }> }
 ) {
   const { courseId } = await params
+  const guard = await getAuthContext()
+  if (!guard) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+  const access = await requireCourseAccess(guard, courseId)
+  if (access) return access
   const supabase = createSupabaseAdminClient()
   const { data, error } = await supabase
     .from('courses')
@@ -42,6 +48,10 @@ export async function PUT(
   { params }: { params: Promise<{ courseId: string }> }
 ) {
   const { courseId } = await params
+  const guard = await requireTeacherOrSuperuser()
+  if (guard.response) return guard.response
+  const access = await requireCourseAccess(guard.context, courseId)
+  if (access) return access
 
   const body = (await req.json()) as Partial<{
     title: string

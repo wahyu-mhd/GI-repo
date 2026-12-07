@@ -24,11 +24,14 @@
 // }
 import { NextResponse } from 'next/server'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
+import { requireSuperuser } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
+  const guard = await requireSuperuser()
+  if (guard.response) return guard.response
   const supabase = createSupabaseAdminClient()
 
   const { data, error } = await supabase
@@ -50,6 +53,8 @@ export async function GET() {
   return NextResponse.json(mapped)
 }
 export async function POST(req: Request) {
+  const guard = await requireSuperuser()
+  if (guard.response) return guard.response
   const body = await req.json()
   const { courseId, studentId } = body
 

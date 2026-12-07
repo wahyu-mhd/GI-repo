@@ -11,8 +11,11 @@
 // }
 import { NextResponse } from 'next/server'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
+import { requireSuperuser } from '@/lib/permissions'
 
 export async function GET() {
+  const guard = await requireSuperuser()
+  if (guard.response) return guard.response
   const supabase = createSupabaseAdminClient()
 
   const { data: profiles, error: profilesError } = await supabase
