@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { deleteNews, getNewsById, updateNews } from '@/lib/newsFileStore'
+import { requireSuperuser } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -8,6 +9,8 @@ export async function PUT(
   req: Request,
   { params }: { params: Promise<{ newsId: string }> }
 ) {
+  const guard = await requireSuperuser()
+  if (guard.response) return guard.response
   const { newsId } = await params
   try {
     const body = (await req.json()) as {
@@ -46,6 +49,8 @@ export async function DELETE(
   _req: Request,
   { params }: { params: Promise<{ newsId: string }> }
 ) {
+  const guard = await requireSuperuser()
+  if (guard.response) return guard.response
   const { newsId } = await params
   const existing = await getNewsById(newsId)
   if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 })

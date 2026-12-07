@@ -65,6 +65,8 @@
 import { NextResponse } from 'next/server'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 import type { Stage, Grade, Subject } from '@/lib/mockData'
+import { getAuthContext } from '@/lib/auth'
+import { requireTeacherOrSuperuser } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -92,6 +94,8 @@ function isValidCourse(body: IncomingCourse): body is Required<IncomingCourse> {
 }
 
 export async function GET() {
+  const context = await getAuthContext()
+  if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
   const supabase = createSupabaseAdminClient()
 
   const { data, error } = await supabase
@@ -103,8 +107,14 @@ export async function GET() {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  // map snake_case -> camelCase to match your UI
-  const mapped = (data ?? []).map((c) => ({
+  let visible = data ?? []
+  if (context.profile.role === 'student') {
+    const { data: enrollments } = await supabase.from('enrollments').select('course_id').eq('student_id', context.user.id)
+    const courseIds = new Set((enrollments ?? []).map(row => row.course_id))
+    visible = visible.filter(course => courseIds.has(course.id))
+  }
+
+  const mapped = visible.map((c) => ({
     id: c.id,
     title: c.title,
     description: c.description,
@@ -121,12 +131,17 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const guard = await requireTeacherOrSuperuser()
+    if (guard.response) return guard.response
     const body = (await request.json()) as IncomingCourse
 
     if (!isValidCourse(body)) {
       return NextResponse.json({ error: 'Invalid course payload' }, { status: 400 })
     }
 
+    if (guard.context.profile.role === 'teacher' && body.teacherId !== guard.context.user.id) {
+      return NextResponse.json({ error: 'Teachers may only create courses for themselves' }, { status: 403 })
+    }
     const supabase = createSupabaseAdminClient()
 
     const { data, error } = await supabase

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { replyToQuestion } from '@/lib/courseQuestionFileStore'
+import { requireCourseAccess, requireTeacherOrSuperuser } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 
@@ -9,7 +10,11 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ courseId: string; questionId: string }> }
 ) {
-  const { questionId } = await params
+  const { courseId, questionId } = await params
+  const guard = await requireTeacherOrSuperuser()
+  if (guard.response) return guard.response
+  const access = await requireCourseAccess(guard.context, courseId)
+  if (access) return access
   const body = (await req.json()) as {
     teacherName?: string
     message?: string

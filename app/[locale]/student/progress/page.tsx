@@ -45,7 +45,7 @@ export default function StudentProgressPage() {
         const [progressRes, coursesRes, enrollRes] = await Promise.all([
           apiGet(`/api/progress?studentId=${studentId}`, {cache: 'no-store'}),
           apiGet('/api/courses', {cache: 'no-store'}),
-          apiGet('/api/superuser/enrollments', {cache: 'no-store'})
+          apiGet('/api/enrollments', {cache: 'no-store'})
         ])
         if (![progressRes, coursesRes, enrollRes].every(r => r.ok)) {
           throw new Error('Failed to load progress data')

@@ -4,7 +4,8 @@
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 import { Link } from '@/navigation'
-import { createSupabaseAdminClient } from '@/lib/supabase/admin'
+import { requireCourseAccess, requireTeacherOrSuperuser } from '@/lib/permissions'
+import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { CourseAnnouncements } from '@/components/announcements/CourseAnnouncements'
 import { EditCourseForm } from '@/components/teacher/EditCourseForm'
 import { TeacherFeedbackPanel } from '@/components/teacher/TeacherFeedbackPanel'
@@ -12,7 +13,6 @@ import { CourseQuestions } from '@/components/questions/CourseQuestions'
 
 export const dynamic = 'force-dynamic'
 
-const currentTeacherName = 'Wahyu'
 type Props = {
   params: Promise<{ courseId: string }>
 }
@@ -20,7 +20,11 @@ type Props = {
 export default async function TeacherCourseDetailPage({ params }: Props) {
   const { courseId } = await params
   const t = await getTranslations('teacher.courseDetail')
-  const supabase = createSupabaseAdminClient()
+  const guard = await requireTeacherOrSuperuser()
+  if (guard.response) return notFound()
+  const access = await requireCourseAccess(guard.context, courseId)
+  if (access) return notFound()
+  const supabase = await createSupabaseServerClient()
 
   const { data, error } = await supabase
     .from('courses')
@@ -112,17 +116,17 @@ export default async function TeacherCourseDetailPage({ params }: Props) {
 
       <CourseAnnouncements
         courseId={course.id}
-        viewerName={currentTeacherName}
+        viewerName={guard.context.profile.displayName}
         canCreate
       />
 
       <CourseQuestions
         courseId={course.id}
         viewerRole="teacher"
-        viewerName={currentTeacherName}
+        viewerName={guard.context.profile.displayName}
       />
 
-      <TeacherFeedbackPanel courseId={course.id} teacherName={currentTeacherName} />
+      <TeacherFeedbackPanel courseId={course.id} teacherName={guard.context.profile.displayName} />
     </section>
   )
 }

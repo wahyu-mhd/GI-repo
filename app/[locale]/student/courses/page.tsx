@@ -41,7 +41,7 @@ export default function StudentCoursesPage() {
       try {
         const [coursesRes, enrollRes] = await Promise.all([
           apiGet('/api/courses', { cache: 'no-store' }),
-          apiGet('/api/superuser/enrollments', { cache: 'no-store' }),
+          apiGet('/api/enrollments', { cache: 'no-store' }),
         ])
         if (!coursesRes.ok || !enrollRes.ok) throw new Error('Failed to load data')
         setCourses((await coursesRes.json()) as Course[])

@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { addQuiz, addQuizQuestion, getQuizzesByCourseFile } from '@/lib/quizFileStore'
+import { getAuthContext } from '@/lib/auth'
+import { requireCourseAccess, requireTeacherOrSuperuser } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 
@@ -21,6 +23,10 @@ export async function GET(
   { params }: { params: Promise<{ courseId: string }> }
 ) {
     const {courseId }= await params
+  const context = await getAuthContext()
+  if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+  const access = await requireCourseAccess(context, courseId)
+  if (access) return access
   const quizzes = await getQuizzesByCourseFile(courseId)
   return NextResponse.json(quizzes)
 }
@@ -30,6 +36,10 @@ export async function POST(
   { params }: { params: Promise<{ courseId: string }> }
 ) {
     const { courseId } = await params
+  const guard = await requireTeacherOrSuperuser()
+  if (guard.response) return guard.response
+  const access = await requireCourseAccess(guard.context, courseId)
+  if (access) return access
   try {
     const body = (await req.json()) as {
       title?: string

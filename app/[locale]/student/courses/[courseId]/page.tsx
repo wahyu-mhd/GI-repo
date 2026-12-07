@@ -66,7 +66,7 @@ export default function StudentCourseDetailPage({ params }: Props) {
       try {
         const [courseRes, enrollRes, modulesRes, lessonsRes, quizzesRes] = await Promise.all([
           apiGet(`/api/courses/${courseId}`, { cache: 'no-store' }),
-          apiGet('/api/superuser/enrollments', { cache: 'no-store' }),
+          apiGet('/api/enrollments', { cache: 'no-store' }),
           apiGet(`/api/courses/${courseId}/modules`, { cache: 'no-store' }),
           apiGet(`/api/courses/${courseId}/lessons`, { cache: 'no-store' }),
           apiGet(`/api/courses/${courseId}/quizzes`, { cache: 'no-store' }),

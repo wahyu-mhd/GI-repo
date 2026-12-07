@@ -7,6 +7,8 @@ import {
   replaceQuizQuestions,
   UpsertQuizQuestionInput,
 } from '@/lib/quizFileStore'
+import { getAuthContext } from '@/lib/auth'
+import { requireCourseAccess, requireTeacherOrSuperuser } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 
@@ -17,6 +19,10 @@ export async function GET(
   const { quizId } = await params
   const quiz = await getQuizByIdFile(quizId)
   if (!quiz) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  const context = await getAuthContext()
+  if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+  const access = await requireCourseAccess(context, quiz.courseId)
+  if (access) return access
   const questions = await getQuestionsByQuizFile(quizId)
   return NextResponse.json({ quiz, questions })
 }
@@ -26,8 +32,12 @@ export async function DELETE(
   { params }: { params: Promise<{ quizId: string }> }
 ) {
   const { quizId } = await params
+  const guard = await requireTeacherOrSuperuser()
+  if (guard.response) return guard.response
   const quiz = await getQuizByIdFile(quizId)
   if (!quiz) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  const access = await requireCourseAccess(guard.context, quiz.courseId)
+  if (access) return access
   await deleteQuizFile(quizId)
   return NextResponse.json({ success: true })
 }
@@ -39,6 +49,10 @@ export async function PUT(
   const { quizId } = await params
   const existing = await getQuizByIdFile(quizId)
   if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  const guard = await requireTeacherOrSuperuser()
+  if (guard.response) return guard.response
+  const access = await requireCourseAccess(guard.context, existing.courseId)
+  if (access) return access
 
   const body = (await req.json()) as Partial<{
     title: string
