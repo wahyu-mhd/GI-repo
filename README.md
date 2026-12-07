@@ -9,6 +9,7 @@ Tailwind CSS, and Supabase integrations.
 - Node.js 20 or newer
 - npm 10 or newer
 - A Supabase project for authenticated/data-backed environments
+- Supabase CLI for recreating the local database
 
 ## Local setup
 
@@ -35,6 +36,24 @@ Tailwind CSS, and Supabase integrations.
 
    Open <http://localhost:3000>.
 
+## Database development
+
+The `supabase/migrations` directory is the complete schema for a fresh
+development database. It formalises profiles, courses, enrolments, learning
+content, assessment records, progress, feedback, announcements, and news.
+
+```bash
+npm run db:start
+npm run db:reset
+npm run db:types
+```
+
+`db:reset` recreates the database and loads only synthetic records from
+`supabase/seed.sql`. The seeded accounts use `@example.test` addresses and a
+development-only password; change or remove them before sharing a local
+environment. The service-role key is server-only and must never be exposed to
+the browser.
+
 ## Available scripts
 
 | Command | Purpose |
@@ -43,6 +62,10 @@ Tailwind CSS, and Supabase integrations.
 | `npm run build` | Create a production build |
 | `npm start` | Serve a production build |
 | `npm run lint` | Run ESLint |
+| `npm run typecheck` | Run the TypeScript check |
+| `npm test` | Run unit and integration tests |
+| `npm run db:reset` | Recreate the local Supabase database from migrations and seed |
+| `npm run db:types` | Regenerate `types/database.ts` from the local schema |
 | `npm audit` | Check installed packages for published advisories |
 
 ## Data and privacy
@@ -72,3 +95,12 @@ personal information and temporary mock passwords in historical data files;
 those commits should not be treated as a clean public history. If this repository
 has been shared, rotate any real credentials and use an approved Git history
 rewrite before publishing it.
+
+## Known limitations
+
+- The application still contains a local file-store compatibility path for
+  selected legacy content. New database-backed work should use Supabase.
+- The migration is the source of truth for new environments; an existing
+  hosted Supabase project should be inspected and migrated with a reviewed
+  deployment plan before applying it.
+- Supabase CLI and Docker are required for the local database commands.
