@@ -39,10 +39,7 @@ export async function PUT(
     if (user.role === 'superuser') {
       return NextResponse.json({ error: 'Cannot edit superuser' }, { status: 400 })
     }
-    const updated = await updateUser(userId, {
-      name: body.name.trim(),
-      email: body.email.trim(),
-    })
+    const updated = await updateUser(userId, { name: body.name.trim(), email: body.email.trim() })
     if (!updated) return NextResponse.json({ error: 'Update failed' }, { status: 500 })
     return NextResponse.json(updated)
   } catch (error) {

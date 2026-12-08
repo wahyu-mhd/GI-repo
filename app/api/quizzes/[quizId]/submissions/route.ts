@@ -18,7 +18,7 @@ export async function GET(
   if (access) return access
 
   const [submissions, users] = await Promise.all([readQuizSubmissions(), readUsers()])
-  const userMap = new Map(users.map(u => [u.id, u]))
+  const userMap = new Map(users.map(user => [user.id, user]))
 
   const filtered = submissions
     .filter(s => s.quizId === quizId)

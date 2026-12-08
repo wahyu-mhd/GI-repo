@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { markFeedbackRead, readFeedback } from '@/lib/feedbackFileStore'
 import { getAuthContext } from '@/lib/auth'
+import { requireCourseAccess } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 
@@ -17,6 +18,8 @@ export async function GET(
   if (context.profile.role === 'student' && entry.studentId !== context.user.id) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
+  const access = await requireCourseAccess(context, entry.courseId)
+  if (access) return access
   return NextResponse.json(entry)
 }
 
@@ -36,6 +39,8 @@ export async function PUT(
   if (context.profile.role === 'student' && entry.studentId !== context.user.id) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
+  const access = await requireCourseAccess(context, entry.courseId)
+  if (access) return access
 
   const updated = await markFeedbackRead(feedbackId)
   if (!updated) return NextResponse.json({ error: 'Not found' }, { status: 404 })

@@ -316,7 +316,7 @@ create policy authenticated_select on public.student_progress for select to auth
 create policy authenticated_insert on public.student_progress for insert to authenticated with check (student_id = auth.uid() and public.is_enrolled(course_id));
 create policy authenticated_update on public.student_progress for update to authenticated using (student_id = auth.uid() or public.is_course_teacher(course_id)) with check (student_id = auth.uid() or public.is_course_teacher(course_id));
 create policy authenticated_select on public.feedback for select to authenticated using (student_id = auth.uid() or public.is_course_teacher(course_id));
-create policy authenticated_insert on public.feedback for insert to authenticated with check (public.is_course_teacher(course_id));
+create policy authenticated_insert on public.feedback for insert to authenticated with check ((student_id = auth.uid() and public.is_enrolled(course_id)) or public.is_course_teacher(course_id));
 create policy authenticated_update on public.feedback for update to authenticated using (student_id = auth.uid() or public.is_course_teacher(course_id)) with check (student_id = auth.uid() or public.is_course_teacher(course_id));
 create policy authenticated_select on public.course_questions for select to authenticated using (student_id = auth.uid() or public.is_course_teacher(course_id));
 create policy authenticated_insert on public.course_questions for insert to authenticated with check (student_id = auth.uid() and public.is_enrolled(course_id));
