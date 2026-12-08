@@ -49,6 +49,7 @@ export async function POST(
     const created = await addAnnouncementComment({
       announcementId,
       authorName,
+      authorId: context.user.id,
       message,
     })
 

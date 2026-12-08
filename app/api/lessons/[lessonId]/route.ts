@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server'
 import {
   addModule,
+  deleteLesson,
+  deleteModule,
   getLessonByIdFile,
   getModuleByIdFile,
+  getLessonsByModuleFile,
   readLessons,
-  readModules,
   updateLessonFile,
-  writeModules,
-  writeLessons,
 } from '@/lib/moduleLessonFileStore'
 import { getAuthContext } from '@/lib/auth'
 import { requireCourseAccess, requireTeacherOrSuperuser } from '@/lib/permissions'
@@ -96,18 +96,15 @@ export async function DELETE(
   const access = await requireCourseAccess(guard.context, targetModule.courseId)
   if (access) return access
 
-  const next = lessons.filter(l => l.id !== lessonId)
-
   // Remove the module if it no longer has lessons
   if (target.moduleId) {
-    const stillHasLessons = next.some(l => l.moduleId === target.moduleId)
+    const remainingLessons = await getLessonsByModuleFile(target.moduleId)
+    const stillHasLessons = remainingLessons.some(lesson => lesson.id !== lessonId)
     if (!stillHasLessons) {
-      const modules = await readModules()
-      const filteredModules = modules.filter(m => m.id !== target.moduleId)
-      await writeModules(filteredModules)
+      await deleteModule(target.moduleId)
     }
   }
 
-  await writeLessons(next)
+  await deleteLesson(lessonId)
   return NextResponse.json({ ok: true })
 }

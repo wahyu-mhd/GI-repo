@@ -33,9 +33,9 @@ export async function POST(
   if (access) return access
 
   try {
-    const body = (await req.json()) as { message?: string; authorName?: string }
+    const body = (await req.json()) as { message?: string }
     const message = body.message?.trim()
-    const authorName = body.authorName?.trim()
+    const authorName = guard.context.profile.displayName
 
     if (!message || !authorName) {
       return NextResponse.json({ error: 'authorName and message are required' }, { status: 400 })
@@ -44,6 +44,7 @@ export async function POST(
     const created = await addAnnouncement({
       courseId,
       authorName,
+      authorId: guard.context.user.id,
       message,
     })
 

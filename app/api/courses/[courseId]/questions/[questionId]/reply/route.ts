@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { replyToQuestion } from '@/lib/courseQuestionFileStore'
+import { getQuestionById, replyToQuestion } from '@/lib/courseQuestionFileStore'
 import { requireCourseAccess, requireTeacherOrSuperuser } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
@@ -15,6 +15,10 @@ export async function POST(
   if (guard.response) return guard.response
   const access = await requireCourseAccess(guard.context, courseId)
   if (access) return access
+  const question = await getQuestionById(questionId)
+  if (!question || question.courseId !== courseId) {
+    return NextResponse.json({ error: 'Question not found' }, { status: 404 })
+  }
   const body = (await req.json()) as {
     teacherName?: string
     message?: string

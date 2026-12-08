@@ -1,114 +1,82 @@
-import { promises as fs } from 'fs'
-import path from 'path'
-import { Lesson, Module, mockLessons, mockModules } from './mockData'
+import { createSupabaseAdminClient } from '@/lib/supabase/admin'
+import { Lesson, Module } from './mockData'
 
-const modulesPath = path.join(process.cwd(), 'data', 'modules.json')
-const lessonsPath = path.join(process.cwd(), 'data', 'lessons.json')
+type ModuleRow = { id: string; course_id: string; title: string; sort_order: number }
+type LessonRow = { id: string; module_id: string; title: string; content: string; video_url: string | null; pdf_url: string | null }
 
-async function ensureFile(filePath: string, seed: object[]): Promise<void> {
-  try {
-    await fs.access(filePath)
-  } catch {
-    await fs.mkdir(path.dirname(filePath), { recursive: true })
-    await fs.writeFile(filePath, JSON.stringify(seed, null, 2), 'utf8')
-  }
-}
-
-async function readJson<T>(filePath: string, seed: T[]): Promise<T[]> {
-  try {
-    await ensureFile(filePath, seed as object[])
-    const raw = await fs.readFile(filePath, 'utf8')
-    return raw.trim() ? (JSON.parse(raw) as T[]) : []
-  } catch (error) {
-    console.error(`readJson(${filePath}) failed, falling back to seed`, error)
-    return [...seed]
-  }
-}
-
-async function writeJson<T>(filePath: string, data: T[]): Promise<void> {
-  await ensureFile(filePath, [])
-  await fs.writeFile(filePath, JSON.stringify(data, null, 2), 'utf8')
-}
-
-// ---------------------------------------
-// Modules
-// ---------------------------------------
+function mapModule(row: ModuleRow): Module { return { id: row.id, courseId: row.course_id, title: row.title, order: row.sort_order } }
+function mapLesson(row: LessonRow): Lesson { return { id: row.id, moduleId: row.module_id, title: row.title, content: row.content, videoUrl: row.video_url ?? undefined, pdfUrl: row.pdf_url ?? undefined } }
 
 export async function readModules(): Promise<Module[]> {
-  return readJson<Module>(modulesPath, mockModules)
-}
-
-export async function writeModules(modules: Module[]): Promise<void> {
-  await writeJson(modulesPath, modules)
+  const { data, error } = await createSupabaseAdminClient().from('modules').select('id, course_id, title, sort_order').order('sort_order')
+  if (error) throw new Error(`Failed to read modules: ${error.message}`)
+  return (data ?? []).map(mapModule)
 }
 
 export async function getModulesByCourseFile(courseId: string): Promise<Module[]> {
-  const modules = await readModules()
-  return modules
-    .filter(m => m.courseId === courseId)
-    .sort((a, b) => a.order - b.order)
+  const { data, error } = await createSupabaseAdminClient().from('modules').select('id, course_id, title, sort_order').eq('course_id', courseId).order('sort_order')
+  if (error) throw new Error(`Failed to read course modules: ${error.message}`)
+  return (data ?? []).map(mapModule)
 }
 
 export async function addModule(data: Omit<Module, 'id'>): Promise<Module> {
-  const modules = await readModules()
-  const newModule: Module = { id: `module-${Date.now()}-${modules.length}`, ...data }
-  await writeModules([...modules, newModule])
-  return newModule
-}
-
-// ---------------------------------------
-// Lessons
-// ---------------------------------------
-
-export async function readLessons(): Promise<Lesson[]> {
-  return readJson<Lesson>(lessonsPath, mockLessons)
-}
-
-export async function writeLessons(lessons: Lesson[]): Promise<void> {
-  await writeJson(lessonsPath, lessons)
-}
-
-export async function getLessonsByModuleFile(moduleId: string): Promise<Lesson[]> {
-  const lessons = await readLessons()
-  return lessons.filter(l => l.moduleId === moduleId)
+  const { data: row, error } = await createSupabaseAdminClient().from('modules').insert({ course_id: data.courseId, title: data.title, sort_order: data.order }).select('id, course_id, title, sort_order').single()
+  if (error || !row) throw new Error(`Failed to create module: ${error?.message ?? 'no row returned'}`)
+  return mapModule(row)
 }
 
 export async function getModuleByIdFile(id: string): Promise<Module | undefined> {
-  const modules = await readModules()
-  return modules.find(m => m.id === id)
+  const { data, error } = await createSupabaseAdminClient().from('modules').select('id, course_id, title, sort_order').eq('id', id).maybeSingle()
+  if (error) throw new Error(`Failed to read module: ${error.message}`)
+  return data ? mapModule(data) : undefined
+}
+
+export async function deleteModule(id: string): Promise<void> {
+  const { error } = await createSupabaseAdminClient().from('modules').delete().eq('id', id)
+  if (error) throw new Error(`Failed to delete module: ${error.message}`)
+}
+
+export async function readLessons(): Promise<Lesson[]> {
+  const { data, error } = await createSupabaseAdminClient().from('lessons').select('id, module_id, title, content, video_url, pdf_url').order('sort_order')
+  if (error) throw new Error(`Failed to read lessons: ${error.message}`)
+  return (data ?? []).map(mapLesson)
+}
+
+export async function getLessonsByModuleFile(moduleId: string): Promise<Lesson[]> {
+  const { data, error } = await createSupabaseAdminClient().from('lessons').select('id, module_id, title, content, video_url, pdf_url').eq('module_id', moduleId).order('sort_order')
+  if (error) throw new Error(`Failed to read module lessons: ${error.message}`)
+  return (data ?? []).map(mapLesson)
 }
 
 export async function getLessonsByCourseFile(courseId: string): Promise<Lesson[]> {
   const modules = await getModulesByCourseFile(courseId)
-  const moduleIds = modules.map(m => m.id)
-  const lessons = await readLessons()
-  return lessons.filter(l => moduleIds.includes(l.moduleId))
+  if (!modules.length) return []
+  const { data, error } = await createSupabaseAdminClient().from('lessons').select('id, module_id, title, content, video_url, pdf_url').in('module_id', modules.map(module => module.id)).order('sort_order')
+  if (error) throw new Error(`Failed to read course lessons: ${error.message}`)
+  return (data ?? []).map(mapLesson)
 }
 
 export async function getLessonByIdFile(id: string): Promise<Lesson | undefined> {
-  const lessons = await readLessons()
-  return lessons.find(l => l.id === id)
+  const { data, error } = await createSupabaseAdminClient().from('lessons').select('id, module_id, title, content, video_url, pdf_url').eq('id', id).maybeSingle()
+  if (error) throw new Error(`Failed to read lesson: ${error.message}`)
+  return data ? mapLesson(data) : undefined
 }
 
 export async function addLesson(data: Omit<Lesson, 'id'>): Promise<Lesson> {
-  const lessons = await readLessons()
-  const newLesson: Lesson = { id: `lesson-${Date.now()}-${lessons.length}`, ...data }
-  await writeLessons([...lessons, newLesson])
-  return newLesson
+  const { data: row, error } = await createSupabaseAdminClient().from('lessons').insert({ module_id: data.moduleId, title: data.title, content: data.content, video_url: data.videoUrl ?? null, pdf_url: data.pdfUrl ?? null }).select('id, module_id, title, content, video_url, pdf_url').single()
+  if (error || !row) throw new Error(`Failed to create lesson: ${error?.message ?? 'no row returned'}`)
+  return mapLesson(row)
 }
 
-export async function updateLessonFile(
-  id: string,
-  patch: Partial<Omit<Lesson, 'id'>>
-): Promise<Lesson | undefined> {
-  const lessons = await readLessons()
-  let updated: Lesson | undefined
-  const next = lessons.map(l => {
-    if (l.id !== id) return l
-    updated = { ...l, ...patch }
-    return updated
-  })
-  if (!updated) return undefined
-  await writeLessons(next)
-  return updated
+export async function updateLessonFile(id: string, patch: Partial<Omit<Lesson, 'id'>>): Promise<Lesson | undefined> {
+  const payload: Record<string, string | null | undefined> = { module_id: patch.moduleId, title: patch.title, content: patch.content, video_url: patch.videoUrl, pdf_url: patch.pdfUrl }
+  Object.keys(payload).forEach(key => payload[key] === undefined && delete payload[key])
+  const { data, error } = await createSupabaseAdminClient().from('lessons').update(payload).eq('id', id).select('id, module_id, title, content, video_url, pdf_url').maybeSingle()
+  if (error) throw new Error(`Failed to update lesson: ${error.message}`)
+  return data ? mapLesson(data) : undefined
+}
+
+export async function deleteLesson(id: string): Promise<void> {
+  const { error } = await createSupabaseAdminClient().from('lessons').delete().eq('id', id)
+  if (error) throw new Error(`Failed to delete lesson: ${error.message}`)
 }
