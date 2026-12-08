@@ -8,12 +8,21 @@ export default function UpdatePasswordPage() {
   const router = useRouter()
   const supabase = createClient()
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
   async function submit() {
     setError('')
     setMessage('')
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long.')
+      return
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.')
+      return
+    }
     const { error: updateError } = await supabase.auth.updateUser({ password })
     if (updateError) {
       setError(updateError.message)
@@ -32,6 +41,13 @@ export default function UpdatePasswordPage() {
         value={password}
         onChange={event => setPassword(event.target.value)}
         placeholder="New password"
+        className="w-full rounded border px-3 py-2 text-sm"
+      />
+      <input
+        type="password"
+        value={confirmPassword}
+        onChange={event => setConfirmPassword(event.target.value)}
+        placeholder="Confirm new password"
         className="w-full rounded border px-3 py-2 text-sm"
       />
       <button type="button" onClick={submit} className="w-full rounded bg-blue-600 py-2 text-sm text-white">
