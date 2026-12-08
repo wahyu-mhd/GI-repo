@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
 import {
   addModule,
+  deleteModule,
   getModulesByCourseFile,
   readLessons,
-  readModules,
-  writeModules,
 } from '@/lib/moduleLessonFileStore'
 import { getAuthContext } from '@/lib/auth'
 import { requireCourseAccess, requireTeacherOrSuperuser } from '@/lib/permissions'
@@ -32,11 +31,8 @@ export async function GET(
 
     if (remaining.length !== modules.length) {
       // Persist removal of empty modules for this course
-      const allModules = await readModules()
-      const filteredAll = allModules.filter(
-        m => m.courseId !== courseId || lessonModuleIds.has(m.id)
-      )
-      await writeModules(filteredAll)
+      const emptyModules = modules.filter(m => !lessonModuleIds.has(m.id))
+      await Promise.all(emptyModules.map(module => deleteModule(module.id)))
       modules = remaining
     }
   }
