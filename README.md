@@ -62,11 +62,30 @@ the browser.
 | `npm run build` | Create a production build |
 | `npm start` | Serve a production build |
 | `npm run lint` | Run ESLint |
-| `npm run typecheck` | Run the TypeScript check |
-| `npm test` | Run unit and integration tests |
-| `npm run db:reset` | Recreate the local Supabase database from migrations and seed |
-| `npm run db:types` | Regenerate `types/database.ts` from the local schema |
+| `npm run typecheck` | Run TypeScript without emitting files |
+| `npm test` | Run the unit and integration test suites once |
+| `npm run test:watch` | Run Vitest in watch mode during development |
 | `npm audit` | Check installed packages for published advisories |
+
+## Development checks
+
+Before opening a pull request, run the same checks used by CI:
+
+```bash
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+The GitHub Actions workflow in [`.github/workflows/quality.yml`](.github/workflows/quality.yml)
+runs these checks for pull requests and pushes to `main`. A pull request should
+not be considered ready until the workflow is green.
+
+Tests live under `tests/unit` and `tests/integration` and use Vitest. Unit tests
+cover deterministic domain logic; integration tests cover boundaries such as
+request construction without requiring a running server or external services.
 
 ## Data and privacy
 
