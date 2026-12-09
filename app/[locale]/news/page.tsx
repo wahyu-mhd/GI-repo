@@ -1,6 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server"
 import { readNews } from "@/lib/newsFileStore"
 import { NewsList } from "@/components/news/NewsList"
+import { PublicSiteLayout } from "@/components/layouts/PublicSiteLayout"
 
 export const dynamic = "force-dynamic"
 
@@ -11,6 +12,7 @@ export default async function NewsIndexPage({ params }: { params: Promise<{ loca
   const newsItems = await readNews()
 
   return (
+    <PublicSiteLayout>
     <main className="min-h-screen bg-slate-50/50">
       <div className="max-w-5xl mx-auto px-6 py-12 md:py-16 space-y-10">
         <div className="space-y-2">
@@ -30,5 +32,6 @@ export default async function NewsIndexPage({ params }: { params: Promise<{ loca
         )}
       </div>
     </main>
+    </PublicSiteLayout>
   )
 }
