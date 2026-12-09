@@ -6,7 +6,6 @@ import { useRouter, useParams } from 'next/navigation'
 import { RichTextEditor } from '@/components/editor/RichTextEditor'
 import { apiGet, apiPost } from '@/lib/api'
 // import { Course, Module } from '@/lib/mockData' // or define a local type
-// import { createLesson } from '@/lib/db' // if you keep lessons in-memory
 
 type Course = { id: string; title: string }
 type Module = { id: string; title: string }

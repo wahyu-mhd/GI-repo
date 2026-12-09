@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     }
 
     const supabase = await createSupabaseServerClient()
-    const redirectTo = `${process.env.APP_BASE_URL ?? 'http://localhost:3000'}/auth/update-password`
+    const redirectTo = `${process.env.APP_BASE_URL ?? 'http://localhost:3000'}/${process.env.NEXT_PUBLIC_DEFAULT_LOCALE ?? 'en'}/auth/update-password`
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
     if (error) return NextResponse.json({ error: error.message }, { status: 400 })
 

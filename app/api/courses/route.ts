@@ -112,6 +112,14 @@ export async function GET() {
     const { data: enrollments } = await supabase.from('enrollments').select('course_id').eq('student_id', context.user.id)
     const courseIds = new Set((enrollments ?? []).map(row => row.course_id))
     visible = visible.filter(course => courseIds.has(course.id))
+  } else if (context.profile.role === 'teacher') {
+    const { data: assignments, error: assignmentError } = await supabase
+      .from('course_teachers')
+      .select('course_id')
+      .eq('teacher_id', context.user.id)
+    if (assignmentError) return NextResponse.json({ error: assignmentError.message }, { status: 500 })
+    const courseIds = new Set((assignments ?? []).map(row => row.course_id))
+    visible = visible.filter(course => course.teacher_id === context.user.id || courseIds.has(course.id))
   }
 
   const mapped = visible.map((c) => ({

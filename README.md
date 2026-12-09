@@ -89,14 +89,12 @@ request construction without requiring a running server or external services.
 
 ## Data and privacy
 
-The `data/` directory is a local file-store used by the development fallback
-implementation. Its JSON records and mock email logs are intentionally ignored
-by Git because they can contain user information, submissions, or credentials.
-Fresh checkouts receive seed data from the code where applicable and create
-local files only when the file-store is used.
+Supabase is the source of truth for identities and LMS data. Invitations and
+password-recovery messages are sent by Supabase Auth; the application does not
+store temporary passwords or write mock credential emails.
 
-Do not use real personal information in local fixtures. Use a managed database
-and a proper email provider for shared or production environments.
+Do not use real personal information in local fixtures. Keep service-role keys
+server-only and configure email templates and delivery in the Supabase project.
 
 ## Project structure
 
@@ -117,8 +115,6 @@ rewrite before publishing it.
 
 ## Known limitations
 
-- The application still contains a local file-store compatibility path for
-  selected legacy content. New database-backed work should use Supabase.
 - The migration is the source of truth for new environments; an existing
   hosted Supabase project should be inspected and migrated with a reviewed
   deployment plan before applying it.

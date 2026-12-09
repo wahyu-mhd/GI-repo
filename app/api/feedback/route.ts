@@ -6,7 +6,7 @@ import {
   readFeedback,
 } from '@/lib/feedbackFileStore'
 import { getAuthContext } from '@/lib/auth'
-import { requireCourseAccess } from '@/lib/permissions'
+import { canAccessStudentInCourse, requireCourseAccess } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 
@@ -52,11 +52,14 @@ export async function POST(req: Request) {
   }
   const access = await requireCourseAccess(context, body.courseId)
   if (access) return access
+  if (!(await canAccessStudentInCourse(context, studentId, body.courseId))) {
+    return NextResponse.json({ error: context.profile.role === 'student' ? 'Not found' : 'Forbidden' }, { status: context.profile.role === 'student' ? 404 : 403 })
+  }
 
   const entry = await addFeedback({
     studentId,
     courseId: body.courseId,
-    teacherName: body.teacherName?.trim() || 'Teacher',
+    teacherName: context.profile.displayName,
     message: body.message.trim(),
   })
 

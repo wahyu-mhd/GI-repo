@@ -1,78 +1,10 @@
-import { promises as fs } from 'fs'
-import path from 'path'
-import { StudentProgress, mockStudentProgress } from './mockData'
+import { createSupabaseAdminClient } from '@/lib/supabase/admin'
+import { StudentProgress } from './mockData'
 
-const progressPath = path.join(process.cwd(), 'data', 'progress.json')
-
-async function ensureFile(): Promise<void> {
-  try {
-    await fs.access(progressPath)
-  } catch {
-    await fs.mkdir(path.dirname(progressPath), { recursive: true })
-    await fs.writeFile(progressPath, JSON.stringify(mockStudentProgress, null, 2), 'utf8')
-  }
-}
-
-async function readAll(): Promise<StudentProgress[]> {
-  try {
-    await ensureFile()
-    const raw = await fs.readFile(progressPath, 'utf8')
-    return raw.trim() ? (JSON.parse(raw) as StudentProgress[]) : []
-  } catch (err) {
-    console.error('readAll progress failed, fallback to mock', err)
-    return [...mockStudentProgress]
-  }
-}
-
-async function writeAll(data: StudentProgress[]): Promise<void> {
-  await ensureFile()
-  await fs.writeFile(progressPath, JSON.stringify(data, null, 2), 'utf8')
-}
-
-export async function getProgressByStudent(studentId: string): Promise<StudentProgress[]> {
-  const all = await readAll()
-  return all.filter(p => p.studentId === studentId)
-}
-
-export async function getProgressByStudentAndCourse(
-  studentId: string,
-  courseId: string
-): Promise<StudentProgress | undefined> {
-  const all = await readAll()
-  return all.find(p => p.studentId === studentId && p.courseId === courseId)
-}
-
-export async function upsertProgress(entry: Omit<StudentProgress, 'id'> & { id?: string }) {
-  const all = await readAll()
-  const nowIso = new Date().toISOString()
-  let existingIndex = -1
-  if (entry.id) {
-    existingIndex = all.findIndex(p => p.id === entry.id)
-  } else {
-    existingIndex = all.findIndex(p => p.studentId === entry.studentId && p.courseId === entry.courseId)
-  }
-  const base: StudentProgress = {
-    id: entry.id ?? `progress-${Date.now()}`,
-    startedAt: entry.startedAt || nowIso,
-    updatedAt: entry.updatedAt || nowIso,
-    completedLessons: entry.completedLessons ?? 0,
-    totalLessons: entry.totalLessons ?? 0,
-    studentId: entry.studentId,
-    courseId: entry.courseId,
-    lastLessonId: entry.lastLessonId,
-    lastQuizId: entry.lastQuizId,
-    percentComplete: entry.percentComplete,
-  }
-  if (existingIndex >= 0) {
-    const merged = { ...all[existingIndex], ...base, updatedAt: nowIso }
-    all[existingIndex] = merged
-  } else {
-    all.push(base)
-  }
-  await writeAll(all)
-  return existingIndex >= 0 ? all[existingIndex] : base
-}
-
-export async function listProgress(): Promise<StudentProgress[]> {
-  return readAll()
-}
+type Row = { id: string; student_id: string; course_id: string; started_at: string | null; updated_at: string; completed_lessons: number; total_lessons: number; last_lesson_id: string | null; last_quiz_id: string | null; percent_complete: number }
+function map(row: Row): StudentProgress { return { id: row.id, studentId: row.student_id, courseId: row.course_id, startedAt: row.started_at ?? new Date().toISOString(), updatedAt: row.updated_at, completedLessons: row.completed_lessons, totalLessons: row.total_lessons, lastLessonId: row.last_lesson_id ?? undefined, lastQuizId: row.last_quiz_id ?? undefined, percentComplete: row.percent_complete } }
+const select = 'id, student_id, course_id, started_at, updated_at, completed_lessons, total_lessons, last_lesson_id, last_quiz_id, percent_complete'
+export async function getProgressByStudent(studentId: string): Promise<StudentProgress[]> { const { data, error } = await createSupabaseAdminClient().from('student_progress').select(select).eq('student_id', studentId); if (error) throw new Error(`Failed to read progress: ${error.message}`); return (data ?? []).map(row => map(row as Row)) }
+export async function getProgressByStudentAndCourse(studentId: string, courseId: string): Promise<StudentProgress | undefined> { const { data, error } = await createSupabaseAdminClient().from('student_progress').select(select).eq('student_id', studentId).eq('course_id', courseId).maybeSingle(); if (error) throw new Error(`Failed to read progress: ${error.message}`); return data ? map(data as Row) : undefined }
+export async function upsertProgress(entry: Omit<StudentProgress, 'id'> & { id?: string }): Promise<StudentProgress> { const { data, error } = await createSupabaseAdminClient().from('student_progress').upsert({ id: entry.id, student_id: entry.studentId, course_id: entry.courseId, started_at: entry.startedAt, completed_lessons: entry.completedLessons, total_lessons: entry.totalLessons, last_lesson_id: entry.lastLessonId ?? null, last_quiz_id: entry.lastQuizId ?? null, percent_complete: entry.percentComplete ?? 0 }, { onConflict: 'student_id,course_id' }).select(select).single(); if (error || !data) throw new Error(`Failed to save progress: ${error?.message ?? 'no row returned'}`); return map(data as Row) }
+export async function listProgress(): Promise<StudentProgress[]> { const { data, error } = await createSupabaseAdminClient().from('student_progress').select(select); if (error) throw new Error(`Failed to read progress: ${error.message}`); return (data ?? []).map(row => map(row as Row)) }
