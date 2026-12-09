@@ -1,16 +1,14 @@
 'use client'
 
-import {useEffect, useMemo, useState} from 'react'
+import {useEffect, useState} from 'react'
 import {useTranslations} from 'next-intl'
 import {Link, useRouter} from '@/navigation'
 import {Course} from '@/lib/mockData'
-import {createClient} from '@/lib/supabase/client'
 import {apiGet} from '@/lib/api'
 
 export default function TeacherCoursesPage() {
   const t = useTranslations('teacher.courses')
   const router = useRouter()
-  const supabase = useMemo(() => createClient(), [])
   const [courses, setCourses] = useState<Course[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -40,41 +38,29 @@ export default function TeacherCoursesPage() {
 
   useEffect(() => {
     const loadAuth = async () => {
-      const {data: {user}, error: userError} = await supabase.auth.getUser()
-
-      if (userError || !user) {
+      const response = await apiGet('/api/auth/me', {cache: 'no-store'})
+      if (!response.ok) {
         setAuthError('Please log in as a teacher.')
         router.push('/auth/login?as=teacher&redirectTo=/teacher/courses')
         setAuthLoading(false)
         return
       }
 
-      const {data: profile, error: profileError} = await supabase
-        .from('profiles')
-        .select('id, display_name, role')
-        .eq('id', user.id)
-        .single()
-
-      if (profileError) {
-        setAuthError(profileError.message)
-        setAuthLoading(false)
-        return
-      }
-
-      if (!profile || (profile.role !== 'teacher' && profile.role !== 'superuser')) {
+      const {profile} = await response.json()
+      if (profile.role !== 'teacher' && profile.role !== 'superuser') {
         setAuthError('You must be logged in as a teacher to view this page.')
         setAuthLoading(false)
         return
       }
 
       setTeacherId(profile.id)
-      setTeacherName(profile.display_name ?? '')
+      setTeacherName(profile.displayName ?? '')
       setIsSuperuser(profile.role === 'superuser')
       setAuthLoading(false)
     }
 
     loadAuth()
-  }, [router, supabase])
+  }, [router])
 
   const myCourses = isSuperuser
     ? courses

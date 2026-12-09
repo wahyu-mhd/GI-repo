@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
 import {
   addModule,
+  deleteModule,
   getModulesByCourseFile,
   readLessons,
-  readModules,
-  writeModules,
 } from '@/lib/moduleLessonFileStore'
+import { getAuthContext } from '@/lib/auth'
+import { requireCourseAccess, requireTeacherOrSuperuser } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 
@@ -14,6 +15,10 @@ export async function GET(
   { params }: { params: Promise<{ courseId: string }> }
 ) {
   const { courseId } = await params
+  const context = await getAuthContext()
+  if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+  const access = await requireCourseAccess(context, courseId)
+  if (access) return access
   const url = new URL(req.url)
   const pruneEmpty = url.searchParams.get('pruneEmpty') === '1'
 
@@ -26,11 +31,8 @@ export async function GET(
 
     if (remaining.length !== modules.length) {
       // Persist removal of empty modules for this course
-      const allModules = await readModules()
-      const filteredAll = allModules.filter(
-        m => m.courseId !== courseId || lessonModuleIds.has(m.id)
-      )
-      await writeModules(filteredAll)
+      const emptyModules = modules.filter(m => !lessonModuleIds.has(m.id))
+      await Promise.all(emptyModules.map(module => deleteModule(module.id)))
       modules = remaining
     }
   }
@@ -43,6 +45,10 @@ export async function POST(
   { params }: { params: Promise<{ courseId: string }> }
 ) {
   const { courseId } = await params
+  const guard = await requireTeacherOrSuperuser()
+  if (guard.response) return guard.response
+  const access = await requireCourseAccess(guard.context, courseId)
+  if (access) return access
   const body = (await req.json()) as { title?: string; order?: number }
   const title = (body.title ?? '').trim()
 

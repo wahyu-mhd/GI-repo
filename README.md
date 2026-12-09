@@ -9,6 +9,7 @@ Tailwind CSS, and Supabase integrations.
 - Node.js 20 or newer
 - npm 10 or newer
 - A Supabase project for authenticated/data-backed environments
+- Supabase CLI for recreating the local database
 
 ## Local setup
 
@@ -34,6 +35,24 @@ Tailwind CSS, and Supabase integrations.
    ```
 
    Open <http://localhost:3000>.
+
+## Database development
+
+The `supabase/migrations` directory is the complete schema for a fresh
+development database. It formalises profiles, courses, enrolments, learning
+content, assessment records, progress, feedback, announcements, and news.
+
+```bash
+npm run db:start
+npm run db:reset
+npm run db:types
+```
+
+`db:reset` recreates the database and loads only synthetic records from
+`supabase/seed.sql`. The seeded accounts use `@example.test` addresses and a
+development-only password; change or remove them before sharing a local
+environment. The service-role key is server-only and must never be exposed to
+the browser.
 
 ## Available scripts
 
@@ -98,11 +117,9 @@ rewrite before publishing it.
 
 ## Known limitations
 
-- The local file-store is a development fallback, not a replacement for a
-  transactional production database.
-- Authentication and email flows still include mock/local implementations and
-  need production service configuration.
-- The baseline test suite does not yet cover every API route, browser flow, or
-  Supabase interaction.
-- CI runs lint with the repository's existing warnings; warnings are visible in
-  the workflow, but only lint errors currently fail the check.
+- The application still contains a local file-store compatibility path for
+  selected legacy content. New database-backed work should use Supabase.
+- The migration is the source of truth for new environments; an existing
+  hosted Supabase project should be inspected and migrated with a reviewed
+  deployment plan before applying it.
+- Supabase CLI and Docker are required for the local database commands.

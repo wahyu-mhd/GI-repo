@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { deleteUser, getUserById, updateUser } from '@/lib/userStore'
+import { requireSuperuser } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -8,6 +9,8 @@ export async function DELETE(
   _req: Request,
   { params }: { params: Promise<{ userId: string }> }
 ) {
+  const guard = await requireSuperuser()
+  if (guard.response) return guard.response
   const { userId } = await params
   const user = await getUserById(userId)
   if (!user) return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -23,6 +26,8 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ userId: string }> }
 ) {
+  const guard = await requireSuperuser()
+  if (guard.response) return guard.response
   try {
     const { userId } = await params
     const body = (await request.json()) as { name?: string; email?: string }

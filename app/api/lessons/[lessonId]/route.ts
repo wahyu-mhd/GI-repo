@@ -1,14 +1,16 @@
 import { NextResponse } from 'next/server'
 import {
   addModule,
+  deleteLesson,
+  deleteModule,
   getLessonByIdFile,
   getModuleByIdFile,
+  getLessonsByModuleFile,
   readLessons,
-  readModules,
   updateLessonFile,
-  writeModules,
-  writeLessons,
 } from '@/lib/moduleLessonFileStore'
+import { getAuthContext } from '@/lib/auth'
+import { requireCourseAccess, requireTeacherOrSuperuser } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 
@@ -19,6 +21,12 @@ export async function GET(
   const { lessonId } = await params
   const lesson = await getLessonByIdFile(lessonId)
   if (!lesson) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  const lessonModule = lesson.moduleId ? await getModuleByIdFile(lesson.moduleId) : undefined
+  const context = await getAuthContext()
+  if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+  if (!lessonModule) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  const access = await requireCourseAccess(context, lessonModule.courseId)
+  if (access) return access
   return NextResponse.json(lesson)
 }
 
@@ -27,8 +35,14 @@ export async function PUT(
   { params }: { params: Promise<{ lessonId: string }> }
 ) {
   const { lessonId } = await params
+  const guard = await requireTeacherOrSuperuser()
+  if (guard.response) return guard.response
   const existing = await getLessonByIdFile(lessonId)
   if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  const existingModule = existing.moduleId ? await getModuleByIdFile(existing.moduleId) : undefined
+  if (!existingModule) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  const access = await requireCourseAccess(guard.context, existingModule.courseId)
+  if (access) return access
 
   const body = await req.json() as {
     moduleId?: string
@@ -72,22 +86,25 @@ export async function DELETE(
   { params }: { params: Promise<{ lessonId: string }> }
 ) {
   const { lessonId } = await params
+  const guard = await requireTeacherOrSuperuser()
+  if (guard.response) return guard.response
   const lessons = await readLessons()
   const target = lessons.find(l => l.id === lessonId)
   if (!target) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-
-  const next = lessons.filter(l => l.id !== lessonId)
+  const targetModule = target.moduleId ? await getModuleByIdFile(target.moduleId) : undefined
+  if (!targetModule) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  const access = await requireCourseAccess(guard.context, targetModule.courseId)
+  if (access) return access
 
   // Remove the module if it no longer has lessons
   if (target.moduleId) {
-    const stillHasLessons = next.some(l => l.moduleId === target.moduleId)
+    const remainingLessons = await getLessonsByModuleFile(target.moduleId)
+    const stillHasLessons = remainingLessons.some(lesson => lesson.id !== lessonId)
     if (!stillHasLessons) {
-      const modules = await readModules()
-      const filteredModules = modules.filter(m => m.id !== target.moduleId)
-      await writeModules(filteredModules)
+      await deleteModule(target.moduleId)
     }
   }
 
-  await writeLessons(next)
+  await deleteLesson(lessonId)
   return NextResponse.json({ ok: true })
 }

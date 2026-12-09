@@ -32,6 +32,13 @@ function getLocalePrefixFromPath(pathname: string) {
   return match ? `/${match[1]}` : ''
 }
 
+function roleForPath(pathname: string) {
+  if (pathname.startsWith('/student')) return 'student'
+  if (pathname.startsWith('/teacher')) return 'teacher'
+  if (pathname.startsWith('/superuser')) return 'superuser'
+  return null
+}
+
 export default async function middleware(req: NextRequest) {
   // 1) next-intl first (may rewrite)
   const intlResponse = intlMiddleware(req)
@@ -66,11 +73,32 @@ export default async function middleware(req: NextRequest) {
   const pathname = req.nextUrl.pathname
   const noLocalePath = stripLocale(pathname)
 
-  if (isProtectedPath(noLocalePath) && !user) {
+  let profileRole: string | null = null
+  if (user) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle()
+    profileRole = profile?.role ?? null
+  }
+
+  const requiredRole = roleForPath(noLocalePath)
+  const hasAccess = requiredRole === 'teacher'
+    ? profileRole === 'teacher' || profileRole === 'superuser'
+    : profileRole === requiredRole
+
+  if (isProtectedPath(noLocalePath) && (!user || !profileRole || !hasAccess)) {
     const url = req.nextUrl.clone()
     const localePathPrefix = getLocalePrefixFromPath(pathname)
-    url.pathname = `${localePathPrefix}/auth/login`
-    url.searchParams.set('redirectTo', pathname)
+    url.pathname = user && profileRole === 'superuser'
+      ? `${localePathPrefix}/superuser`
+      : user && profileRole === 'teacher'
+        ? `${localePathPrefix}/teacher/courses`
+        : user && profileRole === 'student'
+          ? `${localePathPrefix}/student/courses`
+          : `${localePathPrefix}/auth/login`
+    if (!user) url.searchParams.set('redirectTo', pathname)
     return NextResponse.redirect(url, { headers: res.headers })
   }
 

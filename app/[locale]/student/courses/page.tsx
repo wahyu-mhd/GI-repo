@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/navigation'
 import { Course } from '@/lib/mockData'
-import { loadMockSession } from '@/lib/sessionMock'
 import { Input } from '@/components/ui/input'
 import { apiGet } from '@/lib/api'
 
@@ -16,23 +15,33 @@ export default function StudentCoursesPage() {
   const [courses, setCourses] = useState<Course[]>([])
   const [enrollments, setEnrollments] = useState<Enrollment[]>([])
   const [sessionUserId, setSessionUserId] = useState<string | null>(null)
-  const [sessionName, setSessionName] = useState<string>('Student User')
+  const [sessionName, setSessionName] = useState<string>('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
 
   useEffect(() => {
-    const session = loadMockSession()
-    if (session?.id) setSessionUserId(session.id)
-    if (session?.name) setSessionName(session.name)
-  }, [])
+    const loadIdentity = async () => {
+      const response = await apiGet('/api/auth/me', { cache: 'no-store' })
+      if (!response.ok) throw new Error('Authentication required')
+      const context = await response.json()
+      setSessionUserId(context.user.id)
+      setSessionName(context.profile.displayName)
+    }
+    loadIdentity().catch(error => {
+      console.error(error)
+      setError(t('loadError'))
+      setLoading(false)
+    })
+  }, [t])
 
   useEffect(() => {
+    if (!sessionUserId) return
     const load = async () => {
       try {
         const [coursesRes, enrollRes] = await Promise.all([
           apiGet('/api/courses', { cache: 'no-store' }),
-          apiGet('/api/superuser/enrollments', { cache: 'no-store' }),
+          apiGet('/api/enrollments', { cache: 'no-store' }),
         ])
         if (!coursesRes.ok || !enrollRes.ok) throw new Error('Failed to load data')
         setCourses((await coursesRes.json()) as Course[])
@@ -45,9 +54,9 @@ export default function StudentCoursesPage() {
       }
     }
     load()
-  }, [t])
+  }, [sessionUserId, t])
 
-  const studentId = sessionUserId ?? 'user-student-1'
+  const studentId = sessionUserId
   const enrolledCourseIds = new Set(
     enrollments.filter(e => e.studentId === studentId).map(e => e.courseId)
   )

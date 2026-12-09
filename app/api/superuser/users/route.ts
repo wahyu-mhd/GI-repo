@@ -69,6 +69,7 @@
 import { NextResponse } from 'next/server'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 import { sendMockEmail } from '@/lib/emailMock'
+import { requireSuperuser } from '@/lib/permissions'
 
 function generateDefaultPassword(role: 'student' | 'teacher') {
   const rand = Math.floor(100000 + Math.random() * 900000)
@@ -80,6 +81,8 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
+  const guard = await requireSuperuser()
+  if (guard.response) return guard.response
   // const supabaseAdmin = createSupabaseAdminClient()
   // const { data, error } = await supabaseAdmin
   //   .from('profiles')
@@ -132,6 +135,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const guard = await requireSuperuser()
+  if (guard.response) return guard.response
   try {
     const body = (await request.json()) as {
       name?: string

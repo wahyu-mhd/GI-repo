@@ -1,131 +1,58 @@
-import { promises as fs } from 'fs'
-import path from 'path'
+import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 
 export type QuestionReplyVisibility = 'public' | 'private'
+export type CourseQuestionReply = { message: string; visibility: QuestionReplyVisibility; teacherName: string; createdAt: string }
+export type CourseQuestion = { id: string; courseId: string; studentId: string; studentName: string; message: string; createdAt: string; reply?: CourseQuestionReply }
+type QuestionRow = { id: string; course_id: string; student_id: string; student_name: string; message: string; created_at: string }
+type ReplyRow = { question_id: string; message: string; visibility: QuestionReplyVisibility; teacher_name: string; created_at: string }
 
-export type CourseQuestionReply = {
-  message: string
-  visibility: QuestionReplyVisibility
-  teacherName: string
-  createdAt: string
-}
-
-export type CourseQuestion = {
-  id: string
-  courseId: string
-  studentId: string
-  studentName: string
-  message: string
-  createdAt: string
-  reply?: CourseQuestionReply
-}
-
-const questionsPath = path.join(process.cwd(), 'data', 'courseQuestions.json')
-
-// Volatile in-memory cache so the API still works if disk writes fail (e.g. read-only FS)
-let volatileQuestions: CourseQuestion[] = []
-
-function mergeById<T extends { id: string }>(persisted: T[], volatile: T[]) {
-  const map = new Map<string, T>()
-  persisted.forEach(item => map.set(item.id, item))
-  volatile.forEach(item => map.set(item.id, item))
-  return Array.from(map.values())
-}
-
-async function ensureFile(filePath: string): Promise<void> {
-  try {
-    await fs.access(filePath)
-  } catch {
-    await fs.mkdir(path.dirname(filePath), { recursive: true })
-    await fs.writeFile(filePath, JSON.stringify([], null, 2), 'utf8')
-  }
-}
-
-async function readJson(): Promise<CourseQuestion[]> {
-  try {
-    await ensureFile(questionsPath)
-    const raw = await fs.readFile(questionsPath, 'utf8')
-    return raw.trim() ? (JSON.parse(raw) as CourseQuestion[]) : []
-  } catch (error) {
-    console.error('readJson course questions failed, returning []', error)
-    return []
-  }
-}
-
-async function writeJson(data: CourseQuestion[]): Promise<void> {
-  await ensureFile(questionsPath)
-  await fs.writeFile(questionsPath, JSON.stringify(data, null, 2), 'utf8')
+async function mapRows(rows: QuestionRow[]): Promise<CourseQuestion[]> {
+  if (!rows.length) return []
+  const client = createSupabaseAdminClient()
+  const { data: replies, error } = await client.from('course_question_replies').select('question_id, message, visibility, teacher_name, created_at').in('question_id', rows.map(row => row.id))
+  if (error) throw new Error(`Failed to read question replies: ${error.message}`)
+  const byQuestion = new Map((replies ?? []).map(reply => [reply.question_id, reply as ReplyRow]))
+  return rows.map(row => {
+    const reply = byQuestion.get(row.id)
+    return { id: row.id, courseId: row.course_id, studentId: row.student_id, studentName: row.student_name, message: row.message, createdAt: row.created_at, ...(reply ? { reply: { message: reply.message, visibility: reply.visibility, teacherName: reply.teacher_name, createdAt: reply.created_at } } : {}) }
+  })
 }
 
 export async function readQuestions(): Promise<CourseQuestion[]> {
-  const persisted = await readJson()
-  return mergeById(persisted, volatileQuestions)
+  const { data, error } = await createSupabaseAdminClient().from('course_questions').select('id, course_id, student_id, student_name, message, created_at').order('created_at', { ascending: false })
+  if (error) throw new Error(`Failed to read course questions: ${error.message}`)
+  return mapRows((data ?? []) as QuestionRow[])
 }
 
-export async function writeQuestions(questions: CourseQuestion[]): Promise<void> {
-  await writeJson(questions)
-  volatileQuestions = []
+export async function addQuestion(data: Omit<CourseQuestion, 'id' | 'createdAt' | 'reply'> & { createdAt?: string }): Promise<CourseQuestion> {
+  const { data: row, error } = await createSupabaseAdminClient().from('course_questions').insert({ course_id: data.courseId, student_id: data.studentId, student_name: data.studentName, message: data.message, created_at: data.createdAt ?? new Date().toISOString() }).select('id, course_id, student_id, student_name, message, created_at').single()
+  if (error || !row) throw new Error(`Failed to create course question: ${error?.message ?? 'no row returned'}`)
+  return (await mapRows([row as QuestionRow]))[0]
 }
 
-export async function addQuestion(
-  data: Omit<CourseQuestion, 'id' | 'createdAt' | 'reply'> & { createdAt?: string }
-): Promise<CourseQuestion> {
-  const questions = await readQuestions()
-  const entry: CourseQuestion = {
-    id: `question-${Date.now()}-${questions.length}`,
-    createdAt: data.createdAt ?? new Date().toISOString(),
-    ...data,
-  }
-  try {
-    await writeQuestions([...questions, entry])
-  } catch (error) {
-    console.error('addQuestion failed to write to disk, keeping in memory', error)
-    volatileQuestions = mergeById(volatileQuestions, [entry])
-  }
-  return entry
-}
-
-export async function replyToQuestion(
-  id: string,
-  reply: Omit<CourseQuestionReply, 'createdAt'> & { createdAt?: string }
-): Promise<CourseQuestion | undefined> {
-  const questions = await readQuestions()
-  let updated: CourseQuestion | undefined
-  const next = questions.map(question => {
-    if (question.id !== id) return question
-    updated = {
-      ...question,
-      reply: {
-        ...reply,
-        createdAt: reply.createdAt ?? new Date().toISOString(),
-      },
-    }
-    return updated
-  })
-  if (!updated) return undefined
-  try {
-    await writeQuestions(next)
-  } catch (error) {
-    console.error('replyToQuestion failed to write to disk, keeping in memory', error)
-    volatileQuestions = mergeById(volatileQuestions, [updated])
-  }
-  return updated
+export async function replyToQuestion(id: string, reply: Omit<CourseQuestionReply, 'createdAt'> & { createdAt?: string }): Promise<CourseQuestion | undefined> {
+  const client = createSupabaseAdminClient()
+  const { data: question, error: questionError } = await client.from('course_questions').select('id, course_id, student_id, student_name, message, created_at').eq('id', id).maybeSingle()
+  if (questionError) throw new Error(`Failed to read course question: ${questionError.message}`)
+  if (!question) return undefined
+  const { error } = await client.from('course_question_replies').upsert({ question_id: id, message: reply.message, visibility: reply.visibility, teacher_name: reply.teacherName, created_at: reply.createdAt ?? new Date().toISOString() }, { onConflict: 'question_id' })
+  if (error) throw new Error(`Failed to reply to course question: ${error.message}`)
+  return (await mapRows([question as QuestionRow]))[0]
 }
 
 export async function getQuestionsByCourse(courseId: string): Promise<CourseQuestion[]> {
-  const questions = await readQuestions()
-  return questions
-    .filter(q => q.courseId === courseId)
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+  const { data, error } = await createSupabaseAdminClient().from('course_questions').select('id, course_id, student_id, student_name, message, created_at').eq('course_id', courseId).order('created_at', { ascending: false })
+  if (error) throw new Error(`Failed to read course questions: ${error.message}`)
+  return mapRows((data ?? []) as QuestionRow[])
 }
 
-export async function getQuestionsForStudentCourse(
-  studentId: string,
-  courseId: string
-): Promise<CourseQuestion[]> {
-  const questions = await readQuestions()
-  return questions
-    .filter(q => q.courseId === courseId)
-    .filter(q => q.studentId === studentId || q.reply?.visibility === 'public')
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+export async function getQuestionsForStudentCourse(studentId: string, courseId: string): Promise<CourseQuestion[]> {
+  const questions = await getQuestionsByCourse(courseId)
+  return questions.filter(question => question.studentId === studentId || question.reply?.visibility === 'public')
+}
+
+export async function getQuestionById(id: string): Promise<CourseQuestion | undefined> {
+  const { data, error } = await createSupabaseAdminClient().from('course_questions').select('id, course_id, student_id, student_name, message, created_at').eq('id', id).maybeSingle()
+  if (error) throw new Error(`Failed to read course question: ${error.message}`)
+  return data ? (await mapRows([data as QuestionRow]))[0] : undefined
 }

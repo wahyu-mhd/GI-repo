@@ -21,6 +21,7 @@
 
 import { NextResponse } from 'next/server'
 import { createSupabaseAdminClient } from '@/lib/supabase/admin'
+import { requireSuperuser } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -29,6 +30,8 @@ export async function DELETE(
   _req: Request,
   { params }: { params: Promise<{ assignmentId: string }> }
 ) {
+  const guard = await requireSuperuser()
+  if (guard.response) return guard.response
   const { assignmentId } = await params
   const supabase = createSupabaseAdminClient()
 

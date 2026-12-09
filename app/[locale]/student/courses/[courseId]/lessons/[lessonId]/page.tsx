@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { createSupabaseAdminClient } from '@/lib/supabase/admin'
+import { getAuthContext } from '@/lib/auth'
+import { requireCourseAccess } from '@/lib/permissions'
+import { createSupabaseServerClient } from '@/lib/supabase/server'
 import {
   getLessonByIdFile,
   getModuleByIdFile,
@@ -16,7 +18,11 @@ export default async function LessonPage({ params }: Props) {
   // Support both plain params and promise-wrapped params (Turbopack can pass a thenable)
   const { courseId, lessonId } = await Promise.resolve(params)
 
-  const supabase = createSupabaseAdminClient()
+  const context = await getAuthContext()
+  if (!context) return notFound()
+  const access = await requireCourseAccess(context, courseId)
+  if (access) return notFound()
+  const supabase = await createSupabaseServerClient()
   const { data: courseData } = await supabase.from('courses').select('id, title').eq('id', courseId).single()
   const course = courseData ? { id: courseData.id, title: courseData.title } : undefined
 

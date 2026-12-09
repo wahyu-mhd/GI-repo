@@ -7,6 +7,8 @@ import {
   saveQuizSubmission,
 } from '@/lib/quizFileStore'
 import type { QuizSubmissionResponse } from '@/lib/mockData'
+import { getAuthContext } from '@/lib/auth'
+import { requireCourseAccess } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 
@@ -15,6 +17,15 @@ export async function GET(
   { params }: { params: Promise<{ studentId: string; quizId: string }> }
 ) {
   const { studentId, quizId } = await params
+  const context = await getAuthContext()
+  if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+  if (context.profile.role === 'student' && context.user.id !== studentId) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+  const quiz = await getQuizByIdFile(quizId)
+  if (!quiz) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  const access = await requireCourseAccess(context, quiz.courseId)
+  if (access) return access
   const submission = await getSubmissionByStudentAndQuiz(studentId, quizId)
   if (!submission) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   return NextResponse.json(submission)
@@ -25,6 +36,11 @@ export async function POST(
   { params }: { params: Promise<{ studentId: string; quizId: string }> }
 ) {
   const { studentId, quizId } = await params
+  const context = await getAuthContext()
+  if (!context) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+  if (context.profile.role === 'student' && context.user.id !== studentId) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
   const body = (await req.json()) as Partial<{
     answers: Array<number | number[] | string | null>
     courseId: string
@@ -36,6 +52,8 @@ export async function POST(
 
   const quiz = await getQuizByIdFile(quizId)
   if (!quiz) return NextResponse.json({ error: 'Quiz not found' }, { status: 404 })
+  const access = await requireCourseAccess(context, quiz.courseId)
+  if (access) return access
   const questions = await getQuestionsByQuizFile(quizId)
   if (questions.length === 0) {
     return NextResponse.json({ error: 'Quiz has no questions' }, { status: 400 })

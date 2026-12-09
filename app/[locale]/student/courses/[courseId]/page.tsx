@@ -5,7 +5,6 @@ import { use, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/navigation'
 import { Course, Lesson, Module, Quiz } from '@/lib/mockData'
-import { loadMockSession } from '@/lib/sessionMock'
 import { CourseAnnouncements } from '@/components/announcements/CourseAnnouncements'
 import { CourseQuestions } from '@/components/questions/CourseQuestions'
 import { Input } from '@/components/ui/input'
@@ -38,26 +37,36 @@ export default function StudentCourseDetailPage({ params }: Props) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [authorized, setAuthorized] = useState(false)
-  const [viewerName, setViewerName] = useState('Student User')
-  const [studentId, setStudentId] = useState<string>('user-student-1')
+  const [viewerName, setViewerName] = useState('')
+  const [studentId, setStudentId] = useState<string | null>(null)
   const [moduleQuery, setModuleQuery] = useState('')
   const [quizQuery, setQuizQuery] = useState('')
   const [feedbackQuery, setFeedbackQuery] = useState('')
 
   useEffect(() => {
-    const session = loadMockSession()
-    if (session?.id) setStudentId(session.id)
-    if (session?.name) setViewerName(session.name)
-  }, [])
+    const loadIdentity = async () => {
+      const response = await apiGet('/api/auth/me', { cache: 'no-store' })
+      if (!response.ok) throw new Error('Authentication required')
+      const context = await response.json()
+      setStudentId(context.user.id)
+      setViewerName(context.profile.displayName)
+    }
+    loadIdentity().catch(error => {
+      console.error(error)
+      setError(t('loadError'))
+      setLoading(false)
+    })
+  }, [t])
 
   useEffect(() => {
+    if (!studentId) return
     const load = async () => {
       setLoading(true)
       setError(null)
       try {
         const [courseRes, enrollRes, modulesRes, lessonsRes, quizzesRes] = await Promise.all([
           apiGet(`/api/courses/${courseId}`, { cache: 'no-store' }),
-          apiGet('/api/superuser/enrollments', { cache: 'no-store' }),
+          apiGet('/api/enrollments', { cache: 'no-store' }),
           apiGet(`/api/courses/${courseId}/modules`, { cache: 'no-store' }),
           apiGet(`/api/courses/${courseId}/lessons`, { cache: 'no-store' }),
           apiGet(`/api/courses/${courseId}/quizzes`, { cache: 'no-store' }),
@@ -188,7 +197,7 @@ export default function StudentCourseDetailPage({ params }: Props) {
     )
   }
 
-  if (error || !authorized || !course) {
+  if (error || !authorized || !course || !studentId) {
     return (
       <section className="space-y-4">
         <p className="text-sm text-red-600">{error ?? t('notAuthorized')}</p>
