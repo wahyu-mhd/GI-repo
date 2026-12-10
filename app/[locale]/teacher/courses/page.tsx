@@ -5,6 +5,11 @@ import {useTranslations} from 'next-intl'
 import {Link, useRouter} from '@/navigation'
 import {Course} from '@/lib/mockData'
 import {apiGet} from '@/lib/api'
+import { PageHeader } from '@/components/layouts/PageHeader'
+import { CardSkeleton } from '@/components/ui/skeleton'
+import { EmptyState, ErrorState } from '@/components/ui/feedback-state'
+import { Button } from '@/components/ui/button'
+import { StatusIndicator } from '@/components/ui/status-indicator'
 
 export default function TeacherCoursesPage() {
   const t = useTranslations('teacher.courses')
@@ -86,35 +91,33 @@ export default function TeacherCoursesPage() {
 
   return (
     <section className="space-y-4">
-      <header className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">{t('title')}</h1>
-          <p className="text-sm text-slate-600">
-            {authLoading
+      <PageHeader
+        title={t('title')}
+        description={authLoading
               ? t('loading')
-              : t('loggedIn', {name: teacherName, id: teacherId})}{' '}
-            {!authLoading && isSuperuser && (
-              <span className="text-green-600">{t('superuserTag')}</span>
-            )}
-          </p>
-        </div>
-        <Link
-          href="/teacher/courses/new"
-          className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-        >
-          + {t('create')}
-        </Link>
-      </header>
+              : t('loggedIn', {name: teacherName, id: teacherId})}
+        actions={(
+          <Button asChild>
+            <Link href="/teacher/courses/new">+ {t('create')}</Link>
+          </Button>
+        )}
+      />
+      {/* The role badge remains explicit so superusers can see their elevated view. */}
+      {!authLoading && isSuperuser && (
+        <StatusIndicator status="success">{t('superuserTag')}</StatusIndicator>
+      )}
 
-      {authError && <p className="text-sm text-red-600">{authError}</p>}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {authError && <ErrorState title="Authentication required" description={authError} />}
+      {error && <ErrorState title={t('loadError')} description={error} />}
 
       {loading && !error && (
-        <p className="text-sm text-slate-500">{t('loading')}</p>
+        <div className="space-y-3">
+          {Array.from({ length: 3 }, (_, index) => <CardSkeleton key={index} />)}
+        </div>
       )}
 
       {!loading && !error && myCourses.length === 0 && (
-        <p className="text-sm text-slate-500">{t('empty')}</p>
+        <EmptyState title={t('empty')} description={t('create')} />
       )}
 
       {showSearch && (
@@ -134,7 +137,7 @@ export default function TeacherCoursesPage() {
       )}
 
       {!loading && !error && showSearch && filteredCourses.length === 0 && (
-        <p className="text-sm text-slate-500">{t('noResults')}</p>
+        <EmptyState title={t('noResults')} description={t('searchPlaceholder')} />
       )}
 
       <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">

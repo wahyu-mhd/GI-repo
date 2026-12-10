@@ -5,6 +5,7 @@ import { Link } from "@/navigation"
 import { readNews } from "@/lib/newsFileStore"
 import { Badge } from "@/components/ui/badge"
 import { LessonContent } from "@/components/lesson/LessonContent"
+import { PublicSiteLayout } from "@/components/layouts/PublicSiteLayout"
 
 export const dynamic = "force-dynamic"
 
@@ -35,6 +36,7 @@ export default async function NewsDetailPage({
   if (!item) notFound()
 
   return (
+    <PublicSiteLayout>
     <main className="min-h-screen bg-slate-50/50">
       <div className="max-w-4xl mx-auto px-6 py-12 md:py-16 space-y-8">
         <Link href="/news" className="text-sm text-blue-600 hover:underline">
@@ -73,5 +75,6 @@ export default async function NewsDetailPage({
         </div>
       </div>
     </main>
+    </PublicSiteLayout>
   )
 }

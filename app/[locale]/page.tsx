@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { PublicSiteLayout } from "@/components/layouts/PublicSiteLayout"
 
 export const dynamic = 'force-dynamic'
 
@@ -37,6 +38,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   ]
 
   return (
+    <PublicSiteLayout>
     <main className="min-h-screen bg-slate-50/50">
       {/* Background decoration */}
       <div className="fixed inset-0 -z-10 h-full w-full bg-white bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:14px_24px]" />
@@ -188,6 +190,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </section>
       </div>
     </main>
+    </PublicSiteLayout>
   )
 }
 
