@@ -5,6 +5,9 @@ import {useTranslations} from 'next-intl'
 import {useRouter} from '@/navigation'
 import {Grade, Stage, Subject} from '@/lib/mockData'
 import {apiGet, apiPost} from '@/lib/api'
+import { PageHeader } from '@/components/layouts/PageHeader'
+import { ErrorState } from '@/components/ui/feedback-state'
+import { FormActions } from '@/components/ui/form-actions'
 
 const STAGES: Stage[] = ['elementary', 'junior', 'senior']
 const GRADES: Grade[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
@@ -113,17 +116,10 @@ export default function TeacherNewCoursePage() {
 
   return (
     <section className="max-w-xl space-y-4">
-      <header>
-        <h1 className="text-2xl font-bold">{t('title')}</h1>
-        <p className="text-sm text-slate-600">{t('subtitle')}</p>
-      </header>
+      <PageHeader title={t('title')} description={t('subtitle')} />
 
       <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border bg-white p-4 shadow-sm">
-        {error && (
-          <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <ErrorState title={t('createError')} description={error} />}
 
         <div className="space-y-1">
           <label className="text-sm font-medium">{t('courseTitle')}</label>
@@ -213,13 +209,13 @@ export default function TeacherNewCoursePage() {
           <p className="text-xs text-slate-500">{t('teacherIdHelp')}</p>
         </div>
 
-        <button
-          type="submit"
-          disabled={submitting || !teacherId}
-          className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-        >
-          {submitting ? t('creating') : t('submit')}
-        </button>
+        <FormActions
+          submitLabel={t('submit')}
+          submittingLabel={t('creating')}
+          submitting={submitting}
+          disabled={!teacherId}
+          onCancel={() => router.push('/teacher/courses')}
+        />
       </form>
     </section>
   )

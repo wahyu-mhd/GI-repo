@@ -6,6 +6,9 @@ import { useTranslations } from 'next-intl'
 import { Link } from '@/navigation'
 import { Course } from '@/lib/mockData'
 import { Input } from '@/components/ui/input'
+import { CardSkeleton } from '@/components/ui/skeleton'
+import { EmptyState, ErrorState } from '@/components/ui/feedback-state'
+import { PageHeader } from '@/components/layouts/PageHeader'
 import { apiGet } from '@/lib/api'
 
 type Enrollment = { id: string; courseId: string; studentId: string }
@@ -81,10 +84,7 @@ export default function StudentCoursesPage() {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">{t('title')}</h1>
-      <p className="text-sm text-slate-600">
-        {t('subtitle', { name: sessionName })}
-      </p>
+      <PageHeader title={t('title')} description={t('subtitle', { name: sessionName })} />
 
       <div className="max-w-md">
         <Input
@@ -95,21 +95,19 @@ export default function StudentCoursesPage() {
         />
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <ErrorState title={t('loadError')} description={error} />}
       {loading && !error && (
-        <p className="text-sm text-slate-500">{t('loading')}</p>
+        <div className="grid gap-4 md:grid-cols-2">
+          {Array.from({ length: 4 }, (_, index) => <CardSkeleton key={index} />)}
+        </div>
       )}
 
       {!loading && !error && visibleCourses.length === 0 && (
-        <p className="text-sm text-slate-500">
-          {t('empty')}
-        </p>
+        <EmptyState title={t('empty')} description={t('subtitle', { name: sessionName })} />
       )}
 
       {!loading && !error && visibleCourses.length > 0 && filteredCourses.length === 0 && (
-        <p className="text-sm text-slate-500">
-          {t('noResults')}
-        </p>
+        <EmptyState title={t('noResults')} description={t('searchPlaceholder')} />
       )}
 
       {!loading && !error && filteredCourses.length > 0 && (

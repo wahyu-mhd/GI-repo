@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { apiDelete } from '@/lib/api'
 
 type Props = {
@@ -30,14 +31,23 @@ export function DeleteQuizButton({ quizId }: Props) {
   }
 
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      className="text-red-600 hover:text-red-700"
-      onClick={handleDelete}
-      disabled={loading || pendingTransition}
-    >
-      {loading || pendingTransition ? t('deleting') : t('delete')}
-    </Button>
+    <ConfirmDialog
+      trigger={(
+        <Button
+          type="button"
+          variant="ghost"
+          className="text-destructive hover:text-destructive"
+          disabled={loading || pendingTransition}
+        >
+          {loading || pendingTransition ? t('deleting') : t('delete')}
+        </Button>
+      )}
+      title={t('delete')}
+      description="This action cannot be undone. The quiz and its submissions will be removed."
+      confirmLabel={t('delete')}
+      destructive
+      pending={loading || pendingTransition}
+      onConfirm={handleDelete}
+    />
   )
 }
