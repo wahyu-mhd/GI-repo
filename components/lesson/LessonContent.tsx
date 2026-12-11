@@ -18,29 +18,22 @@ function lexicalJsonToPlainText(raw: string | undefined): string {
   }
 }
 
-function extractYouTubeIds(text: string): string[] {
-  const regex =
-    /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/g
-  const ids: string[] = []
-  for (const match of text.matchAll(regex)) {
-    if (match[1]) ids.push(match[1])
+function safeExternalUrl(raw: string | undefined): string | null {
+  if (!raw) return null
+  try {
+    const url = new URL(raw)
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.toString() : null
+  } catch {
+    return null
   }
-  return Array.from(new Set(ids))
-}
-
-function extractDirectVideoUrls(text: string): string[] {
-  const regex = /(https?:\/\/[^\s]+?\.(mp4|webm|ogg)(\?[^\s]*)?)/gi
-  const urls: string[] = []
-  for (const match of text.matchAll(regex)) {
-    if (match[1]) urls.push(match[1])
-  }
-  return Array.from(new Set(urls))
 }
 
 function getMediaForUrl(url: string): JSX.Element | null {
+  const safeUrl = safeExternalUrl(url)
+  if (!safeUrl) return null
   const ytMatch =
     /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(
-      url
+      safeUrl
     )
   if (ytMatch?.[1]) {
     const id = ytMatch[1]
@@ -57,19 +50,19 @@ function getMediaForUrl(url: string): JSX.Element | null {
     )
   }
 
-  if (/\.(mp4|webm|ogg)(\?|$)/i.test(url)) {
+  if (/\.(mp4|webm|ogg)(\?|$)/i.test(safeUrl)) {
     return (
       <div className="mt-2 aspect-video w-full overflow-hidden rounded-md border bg-black/5">
-        <video src={url} controls className="h-full w-full object-contain" />
+        <video src={safeUrl} controls preload="metadata" className="h-full w-full object-contain" />
       </div>
     )
   }
 
-  if (/\.(png|jpe?g|gif|webp|avif|bmp|svg)(\?|$)/i.test(url)) {
+  if (/\.(png|jpe?g|gif|webp|avif|bmp|svg)(\?|$)/i.test(safeUrl)) {
     return (
       <div className="mt-2 w-full overflow-hidden rounded-md border bg-white">
         <img
-          src={url}
+          src={safeUrl}
           alt="Embedded image"
           className="h-auto w-full object-contain"
           loading="lazy"
@@ -96,18 +89,13 @@ function linkifyText(
     if (start > lastIndex) {
       parts.push(text.slice(lastIndex, start))
     }
+    const safeUrl = safeExternalUrl(url)
     const media = includeMedia ? getMediaForUrl(url) : null
-    parts.push(
-      <a
-        key={`${url}-${start}`}
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        className="text-blue-600 underline"
-      >
+    parts.push(safeUrl ? (
+      <a key={`${url}-${start}`} href={safeUrl} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">
         {url}
       </a>
-    )
+    ) : url)
     if (media) {
       embeds.push(React.cloneElement(media, { key: `${url}-media-${start}` }))
     }
@@ -177,7 +165,7 @@ function renderNodes(nodes: LexicalNode[] | undefined, options?: RenderOptions):
         )
         return (
           <React.Fragment key={key}>
-            <p className="text-sm text-slate-700 whitespace-pre-wrap">{children}</p>
+            <p className="whitespace-pre-wrap break-words text-foreground">{children}</p>
             {childEmbeds}
           </React.Fragment>
         )
@@ -202,7 +190,7 @@ function renderNodes(nodes: LexicalNode[] | undefined, options?: RenderOptions):
         )
         return (
           <React.Fragment key={key}>
-            <blockquote className="border-l-2 pl-3 italic text-slate-700">
+            <blockquote className="border-l-2 border-primary/40 pl-4 italic text-muted-foreground">
               {children}
             </blockquote>
             {childEmbeds}
@@ -216,10 +204,10 @@ function renderNodes(nodes: LexicalNode[] | undefined, options?: RenderOptions):
         )
         const listClass =
           node.listType === 'number'
-            ? 'ml-5 list-inside list-decimal space-y-1 text-sm text-slate-700'
+            ? 'ml-5 list-inside list-decimal space-y-1 text-foreground'
             : node.listType === 'check'
-              ? 'ml-5 list-none space-y-1 text-sm text-slate-700'
-              : 'ml-5 list-inside list-disc space-y-1 text-sm text-slate-700'
+              ? 'ml-5 list-none space-y-1 text-foreground'
+              : 'ml-5 list-inside list-disc space-y-1 text-foreground'
         return (
           <ListTag key={key} className={listClass}>
             {children}
@@ -252,16 +240,44 @@ function renderNodes(nodes: LexicalNode[] | undefined, options?: RenderOptions):
           collect(child, childEmbeds, `${key}-c${idx}`, parentListType)
         )
         embeds.push(...childEmbeds)
+        const safeUrl = safeExternalUrl(node.url)
         return (
-          <a
-            key={key}
-            href={node.url}
-            target="_blank"
-            rel="noreferrer"
-            className="text-blue-600 underline"
-          >
+          <React.Fragment key={key}>
+            {safeUrl ? (
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary underline underline-offset-4"
+              >
+                {children}
+              </a>
+            ) : children}
+          </React.Fragment>
+        )
+      }
+      case 'code': {
+        const childEmbeds: JSX.Element[] = []
+        const children = (node.children ?? []).map((child, idx) =>
+          collect(child, childEmbeds, `${key}-c${idx}`, parentListType)
+        )
+        embeds.push(...childEmbeds)
+        return (
+          <pre key={key} className="overflow-x-auto rounded-xl bg-muted p-4 text-sm leading-6">
+            <code>{children}</code>
+          </pre>
+        )
+      }
+      case 'equation':
+      case 'math': {
+        const mathChildren = node.children ?? (node.text ? [{ type: 'text', text: node.text }] : [])
+        const children = mathChildren.map((child, idx) =>
+          collect(child, embeds, `${key}-c${idx}`, parentListType)
+        )
+        return (
+          <div key={key} role="math" className="my-5 overflow-x-auto rounded-xl bg-muted/60 px-4 py-3 text-center font-mono text-base leading-7">
             {children}
-          </a>
+          </div>
         )
       }
       case 'linebreak':
@@ -275,7 +291,7 @@ function renderNodes(nodes: LexicalNode[] | undefined, options?: RenderOptions):
         )
         embeds.push(...childEmbeds)
         return (
-          <span key={key} className="text-sm text-slate-700">
+          <span key={key} className="whitespace-pre-wrap break-words text-foreground">
             {children}
           </span>
         )

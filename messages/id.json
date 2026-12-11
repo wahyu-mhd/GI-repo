@@ -114,6 +114,20 @@
       "activityProgress": "{percent}% selesai",
       "activityEmpty": "Mulai kursus untuk melihat aktivitas di sini."
     },
+    "lesson": {
+      "backToCourse": "Kembali ke kursus",
+      "lessonPosition": "Pelajaran {current} dari {total}",
+      "readingDescription": "Baca pelajaran, tinjau media, lalu tandai selesai setelah kamu selesai belajar.",
+      "videoTitle": "Video pelajaran",
+      "pdfTitle": "PDF pelajaran",
+      "openPdf": "Buka PDF di tab baru",
+      "previous": "Pelajaran sebelumnya",
+      "next": "Pelajaran berikutnya",
+      "markComplete": "Tandai selesai",
+      "completed": "Pelajaran selesai",
+      "saving": "Menyimpan...",
+      "completionError": "Tidak dapat menyimpan penyelesaian. Coba lagi."
+    },
     "course": {
       "loading": "Memuat kursus...",
       "loadError": "Tidak dapat memuat kursus.",

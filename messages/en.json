@@ -114,6 +114,20 @@
       "activityProgress": "{percent}% complete",
       "activityEmpty": "Start a course to see activity here."
     },
+    "lesson": {
+      "backToCourse": "Back to course",
+      "lessonPosition": "Lesson {current} of {total}",
+      "readingDescription": "Read through the lesson, review the media, and mark it complete when you are finished.",
+      "videoTitle": "Lesson video",
+      "pdfTitle": "Lesson PDF",
+      "openPdf": "Open PDF in a new tab",
+      "previous": "Previous lesson",
+      "next": "Next lesson",
+      "markComplete": "Mark as complete",
+      "completed": "Lesson completed",
+      "saving": "Saving...",
+      "completionError": "Could not save completion. Please try again."
+    },
     "course": {
       "loading": "Loading course...",
       "loadError": "Could not load course.",
