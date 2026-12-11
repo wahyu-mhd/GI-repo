@@ -7,7 +7,7 @@ export type Database = {
   public: {
     Tables: {
       profiles: Table<{ id: Id; display_name: string; role: 'student' | 'teacher' | 'superuser'; can_manage_students: boolean; created_at: string; updated_at: string }>
-      courses: Table<{ id: Id; title: string; description: string; teacher_id: Id | null; teacher_name: string; stage: 'elementary' | 'junior' | 'senior' | string | null; grade: number | string | null; subject: 'math' | 'english' | 'science' | 'indonesian' | 'physics' | 'chemistry' | 'biology' | 'others' | string | null; created_at: string; updated_at: string }>
+      courses: Table<{ id: Id; title: string; description: string; teacher_id: Id | null; teacher_name: string; stage: 'elementary' | 'junior' | 'senior' | string | null; grade: number | string | null; subject: 'math' | 'english' | 'science' | 'indonesian' | 'physics' | 'chemistry' | 'biology' | 'others' | string | null; is_published: boolean; created_at: string; updated_at: string }>
       course_teachers: Table<{ id: Id; course_id: Id; teacher_id: Id; created_at: string }>
       enrollments: Table<{ id: Id; course_id: Id; student_id: Id; created_at: string }>
       modules: Table<{ id: Id; course_id: Id; title: string; sort_order: number; created_at: string; updated_at: string }>

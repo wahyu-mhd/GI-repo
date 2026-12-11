@@ -19,11 +19,14 @@ export async function GET(
   const supabase = createSupabaseAdminClient()
   const { data, error } = await supabase
     .from('courses')
-    .select('id, title, description, teacher_id, teacher_name, stage, grade, subject, created_at')
+    .select('id, title, description, teacher_id, teacher_name, stage, grade, subject, is_published, created_at')
     .eq('id', courseId)
     .single()
 
   if (error || !data) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
+  if (guard.profile.role === 'student' && !data.is_published) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
 
@@ -39,6 +42,7 @@ export async function GET(
     stage: data.stage,
     grade: normalizedGrade,
     subject: data.subject,
+    isPublished: data.is_published,
     createdAt: data.created_at,
   })
 }
@@ -58,13 +62,15 @@ export async function PUT(
     description: string
     grade: number
     stage: Stage
+    isPublished: boolean
   }>
 
   const hasEditableField =
     body.title !== undefined ||
     body.description !== undefined ||
     body.grade !== undefined ||
-    body.stage !== undefined
+    body.stage !== undefined ||
+    body.isPublished !== undefined
 
   if (!hasEditableField) {
     return NextResponse.json({ error: 'No editable fields provided' }, { status: 400 })
@@ -94,6 +100,7 @@ export async function PUT(
     description?: string
     grade?: string
     stage?: Stage
+    is_published?: boolean
   } = {}
 
   if (body.title !== undefined) {
@@ -108,13 +115,16 @@ export async function PUT(
   if (body.stage !== undefined) {
     updates.stage = body.stage
   }
+  if (body.isPublished !== undefined) {
+    updates.is_published = body.isPublished
+  }
 
   const supabase = createSupabaseAdminClient()
   const { data, error } = await supabase
     .from('courses')
     .update(updates)
     .eq('id', courseId)
-    .select('id, title, description, teacher_id, teacher_name, stage, grade, subject, created_at')
+    .select('id, title, description, teacher_id, teacher_name, stage, grade, subject, is_published, created_at')
     .single()
 
   if (error || !data) {
@@ -133,6 +143,7 @@ export async function PUT(
     stage: data.stage,
     grade: normalizedGrade,
     subject: data.subject,
+    isPublished: data.is_published,
     createdAt: data.created_at,
   })
 }

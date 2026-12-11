@@ -15,6 +15,7 @@ on conflict (id) do update set display_name = excluded.display_name, role = excl
 insert into public.courses (id, title, description, teacher_id, teacher_name, stage, grade, subject) values
   ('10000000-0000-0000-0000-000000000001', 'Foundations of Mathematics', 'Synthetic local course for development.', '00000000-0000-0000-0000-000000000002', 'Ada Teacher', 'junior', 7, 'math')
 on conflict (id) do nothing;
+update public.courses set is_published = true where id = '10000000-0000-0000-0000-000000000001';
 insert into public.course_teachers (course_id, teacher_id) values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002') on conflict do nothing;
 insert into public.enrollments (course_id, student_id) values ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000003') on conflict do nothing;
 

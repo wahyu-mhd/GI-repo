@@ -42,6 +42,7 @@ export type Course = {
   description: string
   teacherId: string
   teacherName: string
+  isPublished?: boolean
 
   stage: Stage
   grade: Grade

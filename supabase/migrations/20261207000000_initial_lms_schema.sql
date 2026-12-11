@@ -27,6 +27,7 @@ create table if not exists public.courses (
   stage public.course_stage,
   grade smallint check (grade is null or grade between 1 and 12),
   subject public.course_subject,
+  is_published boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

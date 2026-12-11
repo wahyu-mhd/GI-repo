@@ -6,6 +6,12 @@ import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Link } from '@/navigation'
 import { apiDelete, apiGet } from '@/lib/api'
+import { PageHeader } from '@/components/layouts/PageHeader'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { EmptyState, ErrorState } from '@/components/ui/feedback-state'
 
 type Course = { id: string; title: string }
 type Module = { id: string; title: string }
@@ -111,79 +117,64 @@ export default function TeacherLessonsPage() {
   }
 
   if (!courseId) return <p>Missing course.</p>
-  if (loading) return <p>Loading...</p>
-  if (error) return <p>{error}</p>
-  if (!course) return <p>Course not found.</p>
+  if (loading) return <p className="text-sm text-muted-foreground">{t('loading')}</p>
+  if (error) return <ErrorState title={t('loadError')} description={error} />
+  if (!course) return <EmptyState title={t('courseNotFound')} description={t('noLessons')} />
 
   return (
     <section className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">{t('title')}</h1>
-          <p className="text-sm text-slate-600">{t('course', { title: course.title })}</p>
-        </div>
-
-        <Link
-          href={`/teacher/courses/${courseId}/lessons/new`}
-          className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-        >
-          {t('add')}
-        </Link>
-      </div>
+      <PageHeader title={t('title')} description={t('course', { title: course.title })} actions={<Button asChild><Link href={`/teacher/courses/${courseId}/lessons/new`}>{t('add')}</Link></Button>} />
 
       {modules.length === 0 && (
         <p className="text-sm text-slate-500">{t('noModules')}</p>
       )}
 
       {showSearch && (
-        <div className="rounded-lg border bg-white p-3">
-          <label htmlFor="lesson-search" className="sr-only">
-            {t('searchPlaceholder')}
-          </label>
-          <input
+        <div>
+          <label htmlFor="lesson-search" className="sr-only">{t('searchPlaceholder')}</label>
+          <Input
             id="lesson-search"
             type="search"
             value={searchTerm}
             onChange={event => setSearchTerm(event.target.value)}
             placeholder={t('searchPlaceholder')}
-            className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
         </div>
       )}
 
       {showSearch && normalizedQuery && filteredLessons.length === 0 && (
-        <p className="text-sm text-slate-500">{t('noResults')}</p>
+        <EmptyState title={t('noResults')} description={t('searchPlaceholder')} />
       )}
 
-      <div className="max-h-[60vh] space-y-6 overflow-y-auto pr-1">
+      <div className="space-y-6">
         {lessonsByModule.map(({ module, lessons }) => (
-          <div key={module.id} className="space-y-3">
-            <h2 className="text-lg font-semibold">{t('moduleTitle', { title: module.title })}</h2>
+          <Card key={module.id}>
+            <CardHeader><div className="flex items-center justify-between gap-3"><CardTitle>{t('moduleTitle', { title: module.title })}</CardTitle><Badge variant={lessons.length ? 'success' : 'secondary'}>{t('lessonCount', { count: lessons.length })}</Badge></div></CardHeader>
 
             {lessons.length === 0 ? (
-              <p className="text-sm text-slate-500">{t('noLessons')}</p>
+              <CardContent><p className="text-sm text-muted-foreground">{t('noLessons')}</p></CardContent>
             ) : (
-              <div className="space-y-3">
+              <CardContent className="grid gap-3 md:grid-cols-2">
                 {lessons.map(lesson => (
                   <div
                     key={lesson.id}
-                    className="flex flex-col gap-3 rounded-lg border bg-white p-4 shadow-sm"
+                    className="flex flex-col gap-3 rounded-xl border p-4"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <h3 className="font-medium">{lesson.title}</h3>
-                        <p className="text-xs text-slate-500">{t('moduleTitle', { title: module.title })}</p>
+                        <p className="text-xs text-muted-foreground">{t('moduleTitle', { title: module.title })}</p>
                       </div>
                       <div className="flex items-center gap-3 text-sm">
                         <Link
                           href={`/teacher/courses/${courseId}/lessons/${lesson.id}/edit`}
-                          className="text-blue-600 hover:underline"
+                          className="text-sm font-medium text-primary hover:underline"
                         >
                           {t('edit')}
                         </Link>
 
                         <button
-                          className="text-red-600 hover:underline disabled:opacity-60"
+                          className="text-sm text-destructive hover:underline disabled:opacity-60"
                           onClick={() => handleDelete(lesson.id, module.id)}
                           disabled={deletingId === lesson.id}
                         >
@@ -193,9 +184,9 @@ export default function TeacherLessonsPage() {
                     </div>
                   </div>
                 ))}
-              </div>
+              </CardContent>
             )}
-          </div>
+          </Card>
         ))}
       </div>
     </section>
