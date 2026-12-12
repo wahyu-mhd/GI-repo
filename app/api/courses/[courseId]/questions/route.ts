@@ -20,15 +20,21 @@ export async function GET(
   if (access) return access
   const url = new URL(req.url)
   const requestedStudentId = url.searchParams.get('studentId') ?? undefined
+  const search = url.searchParams.get('q')?.trim().toLowerCase()
+  const status = url.searchParams.get('status')
   const studentId = context.profile.role === 'student' ? context.user.id : requestedStudentId
 
   if (studentId) {
     const data = await getQuestionsForStudentCourse(studentId, courseId)
-    return NextResponse.json(data)
+    return NextResponse.json(filterQuestions(data, search ?? undefined, status ?? undefined))
   }
 
   const data = await getQuestionsByCourse(courseId)
-  return NextResponse.json(data)
+  return NextResponse.json(filterQuestions(data, search ?? undefined, status ?? undefined))
+}
+
+function filterQuestions<T extends { message: string; studentName: string; status: 'answered' | 'unanswered'; reply?: { message: string; teacherName: string } }>(questions: T[], search?: string, status?: string) {
+  return questions.filter(question => (!status || status === 'all' || question.status === status) && (!search || `${question.message} ${question.studentName} ${question.reply?.message ?? ''} ${question.reply?.teacherName ?? ''}`.toLowerCase().includes(search)))
 }
 
 export async function POST(

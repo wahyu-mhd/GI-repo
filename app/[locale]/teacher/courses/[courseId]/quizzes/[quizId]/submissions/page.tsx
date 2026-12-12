@@ -4,6 +4,7 @@ import { use, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { apiGet } from '@/lib/api'
+import { Input } from '@/components/ui/input'
 
 type Params = Promise<{ courseId: string; quizId: string }>
 
@@ -28,6 +29,7 @@ export default function QuizSubmissionsPage({ params }: { params: Params }) {
   const [submissions, setSubmissions] = useState<SubmissionRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
 
   useEffect(() => {
     const load = async () => {
@@ -54,6 +56,8 @@ export default function QuizSubmissionsPage({ params }: { params: Params }) {
   }, [quizId])
 
   if (error === 'Not found') return notFound()
+  const filteredSubmissions = submissions.filter(sub => `${sub.studentName} ${sub.studentId}`.toLowerCase().includes(search.trim().toLowerCase()))
+  const average = submissions.length ? Math.round(submissions.reduce((sum, sub) => sum + (sub.possible ? sub.earned / sub.possible : 0), 0) / submissions.length * 100) : 0
 
   return (
     <section className="space-y-4">
@@ -76,9 +80,10 @@ export default function QuizSubmissionsPage({ params }: { params: Params }) {
       {!loading && submissions.length === 0 && (
         <p className="text-sm text-slate-500">No submissions yet.</p>
       )}
+      {!loading && submissions.length > 0 && <><div className="grid gap-3 sm:grid-cols-2"><div className="rounded-lg border bg-white p-4"><p className="text-xs text-slate-500">Submissions</p><p className="text-2xl font-bold">{submissions.length}</p></div><div className="rounded-lg border bg-white p-4"><p className="text-xs text-slate-500">Average score</p><p className="text-2xl font-bold">{average}%</p></div></div><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search students" aria-label="Search students" /></>}
 
       <div className="space-y-2">
-        {submissions.map(sub => (
+        {filteredSubmissions.map(sub => (
           <div
             key={sub.id}
             className="flex items-center justify-between rounded-lg border bg-white p-4 shadow-sm"
@@ -90,7 +95,7 @@ export default function QuizSubmissionsPage({ params }: { params: Params }) {
             </div>
             <div className="flex items-center gap-3 text-sm">
               <span className="font-semibold">
-                {sub.earned} / {sub.possible}
+                {sub.earned} / {sub.possible} ({sub.possible ? Math.round(sub.earned / sub.possible * 100) : 0}%)
               </span>
               <Link
                 href={`/teacher/students/${sub.studentId}/quizzes/${quizId}`}
