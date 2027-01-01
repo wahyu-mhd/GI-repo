@@ -79,6 +79,7 @@ type IncomingCourse = {
   stage?: Stage
   grade?: Grade
   subject?: Subject
+  isPublished?: boolean
 }
 
 function isValidCourse(body: IncomingCourse): body is Required<IncomingCourse> {
@@ -100,7 +101,7 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from('courses')
-    .select('id, title, description, teacher_id, teacher_name, stage, grade, subject, created_at')
+    .select('id, title, description, teacher_id, teacher_name, stage, grade, subject, is_published, created_at')
     .order('created_at', { ascending: false })
 
   if (error) {
@@ -111,7 +112,7 @@ export async function GET() {
   if (context.profile.role === 'student') {
     const { data: enrollments } = await supabase.from('enrollments').select('course_id').eq('student_id', context.user.id)
     const courseIds = new Set((enrollments ?? []).map(row => row.course_id))
-    visible = visible.filter(course => courseIds.has(course.id))
+    visible = visible.filter(course => courseIds.has(course.id) && course.is_published)
   } else if (context.profile.role === 'teacher') {
     const { data: assignments, error: assignmentError } = await supabase
       .from('course_teachers')
@@ -131,6 +132,7 @@ export async function GET() {
     stage: c.stage,
     grade: c.grade,
     subject: c.subject,
+    isPublished: c.is_published,
     createdAt: c.created_at,
   }))
 
@@ -162,8 +164,9 @@ export async function POST(request: Request) {
         stage: body.stage,
         grade: body.grade,
         subject: body.subject,
+        is_published: body.isPublished ?? false,
       })
-      .select('id, title, description, teacher_id, teacher_name, stage, grade, subject, created_at')
+      .select('id, title, description, teacher_id, teacher_name, stage, grade, subject, is_published, created_at')
       .single()
 
     if (error) {
@@ -180,6 +183,7 @@ export async function POST(request: Request) {
         stage: data.stage,
         grade: data.grade,
         subject: data.subject,
+        isPublished: data.is_published,
         createdAt: data.created_at,
       },
       { status: 201 }

@@ -3,17 +3,20 @@
 
 import { use, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { ArrowRight, BookOpen, CheckCircle2, ClipboardList, MessageCircle, MessageSquare } from 'lucide-react'
 import { Link } from '@/navigation'
 import { Course, Lesson, Module, Quiz } from '@/lib/mockData'
 import { CourseAnnouncements } from '@/components/announcements/CourseAnnouncements'
 import { CourseQuestions } from '@/components/questions/CourseQuestions'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { EmptyState, ErrorState } from '@/components/ui/feedback-state'
 import { Input } from '@/components/ui/input'
+import { PageHeader } from '@/components/layouts/PageHeader'
 import { apiGet, apiPut } from '@/lib/api'
 
-type Props = {
-  params: Promise<{ courseId: string }>
-}
-
+type Props = { params: Promise<{ courseId: string }> }
 type Enrollment = { id: string; courseId: string; studentId: string }
 type Feedback = {
   id: string
@@ -51,8 +54,8 @@ export default function StudentCourseDetailPage({ params }: Props) {
       setStudentId(context.user.id)
       setViewerName(context.profile.displayName)
     }
-    loadIdentity().catch(error => {
-      console.error(error)
+    loadIdentity().catch(loadError => {
+      console.error(loadError)
       setError(t('loadError'))
       setLoading(false)
     })
@@ -75,38 +78,32 @@ export default function StudentCourseDetailPage({ params }: Props) {
           setError(t('notFound'))
           return
         }
-        if (![courseRes, enrollRes, modulesRes, lessonsRes, quizzesRes].every(r => r.ok)) {
+        if (![courseRes, enrollRes, modulesRes, lessonsRes, quizzesRes].every(response => response.ok)) {
           throw new Error('Failed to load course data')
         }
+
         const courseData = (await courseRes.json()) as Course
         const enrollments = (await enrollRes.json()) as Enrollment[]
-        const isEnrolled = enrollments.some(
-          e => e.courseId === courseData.id && e.studentId === studentId
-        )
-        if (!isEnrolled) {
+        if (!enrollments.some(enrollment => enrollment.courseId === courseData.id && enrollment.studentId === studentId)) {
           setError(t('notEnrolled'))
           return
         }
-        setCourse(courseData)
+
         const modulesData = (await modulesRes.json()) as Module[]
-        modulesData.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        modulesData.sort((left, right) => (left.order ?? 0) - (right.order ?? 0))
+        setCourse(courseData)
         setModules(modulesData)
         setLessons((await lessonsRes.json()) as Lesson[])
         setQuizzes((await quizzesRes.json()) as Quiz[])
         setAuthorized(true)
 
-        // Feedback load after authorization
-        const feedbackRes = await apiGet(
-          `/api/feedback?studentId=${studentId}&courseId=${courseId}`,
-          { cache: 'no-store' }
-        )
+        const feedbackRes = await apiGet(`/api/feedback?studentId=${studentId}&courseId=${courseId}`, { cache: 'no-store' })
         if (feedbackRes.ok) {
-          const list = (await feedbackRes.json()) as Feedback[]
-          list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-          setFeedback(list)
+          const feedbackData = (await feedbackRes.json()) as Feedback[]
+          setFeedback(feedbackData.sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime()))
         }
-      } catch (err) {
-        console.error(err)
+      } catch (loadError) {
+        console.error(loadError)
         setError(t('loadError'))
       } finally {
         setLoading(false)
@@ -115,255 +112,85 @@ export default function StudentCourseDetailPage({ params }: Props) {
     load()
   }, [courseId, studentId, t])
 
-  const twelveHoursMs = 12 * 60 * 60 * 1000
-  const visibleFeedback = feedback.filter(item => {
-    if (!item.read) return true
-    if (!item.readAt) return true
-    const elapsed = Date.now() - new Date(item.readAt).getTime()
-    return elapsed < twelveHoursMs
-  })
+  const visibleFeedback = feedback.filter(item => !item.read || !item.readAt || Date.now() - new Date(item.readAt).getTime() < 12 * 60 * 60 * 1000)
   const lessonsByModule = useMemo(() => {
     const map = new Map<string, Lesson[]>()
-    lessons.forEach(lesson => {
-      const list = map.get(lesson.moduleId) ?? []
-      list.push(lesson)
-      map.set(lesson.moduleId, list)
-    })
+    lessons.forEach(lesson => map.set(lesson.moduleId, [...(map.get(lesson.moduleId) ?? []), lesson]))
     return map
   }, [lessons])
-  const normalizedModuleQuery = moduleQuery.trim().toLowerCase()
   const filteredModules = useMemo(() => {
-    if (!normalizedModuleQuery) {
-      return modules.map(module => ({
-        module,
-        lessons: lessonsByModule.get(module.id) ?? [],
-      }))
-    }
-    return modules.reduce((acc, module) => {
+    const normalized = moduleQuery.trim().toLowerCase()
+    return modules.reduce((result, module) => {
       const moduleLessons = lessonsByModule.get(module.id) ?? []
-      const moduleMatches = module.title.toLowerCase().includes(normalizedModuleQuery)
-      const matchingLessons = moduleMatches
-        ? moduleLessons
-        : moduleLessons.filter(lesson =>
-            lesson.title.toLowerCase().includes(normalizedModuleQuery)
-          )
-      if (moduleMatches || matchingLessons.length > 0) {
-        acc.push({ module, lessons: matchingLessons })
-      }
-      return acc
+      const moduleMatches = !normalized || module.title.toLowerCase().includes(normalized)
+      const matchingLessons = moduleMatches ? moduleLessons : moduleLessons.filter(lesson => lesson.title.toLowerCase().includes(normalized))
+      if (moduleMatches || matchingLessons.length > 0) result.push({ module, lessons: matchingLessons })
+      return result
     }, [] as { module: Module; lessons: Lesson[] }[])
-  }, [lessonsByModule, modules, normalizedModuleQuery])
-  const normalizedQuizQuery = quizQuery.trim().toLowerCase()
+  }, [lessonsByModule, moduleQuery, modules])
   const filteredQuizzes = useMemo(() => {
-    if (!normalizedQuizQuery) return quizzes
-    return quizzes.filter(quiz => {
-      const haystack = [quiz.title, quiz.description]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-      return haystack.includes(normalizedQuizQuery)
-    })
-  }, [normalizedQuizQuery, quizzes])
-  const normalizedFeedbackQuery = feedbackQuery.trim().toLowerCase()
+    const normalized = quizQuery.trim().toLowerCase()
+    if (!normalized) return quizzes
+    return quizzes.filter(quiz => [quiz.title, quiz.description].filter(Boolean).join(' ').toLowerCase().includes(normalized))
+  }, [quizQuery, quizzes])
   const filteredFeedback = useMemo(() => {
-    if (!normalizedFeedbackQuery) return visibleFeedback
-    return visibleFeedback.filter(item => {
-      const haystack = [item.teacherName, item.message]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-      return haystack.includes(normalizedFeedbackQuery)
-    })
-  }, [normalizedFeedbackQuery, visibleFeedback])
+    const normalized = feedbackQuery.trim().toLowerCase()
+    if (!normalized) return visibleFeedback
+    return visibleFeedback.filter(item => [item.teacherName, item.message].join(' ').toLowerCase().includes(normalized))
+  }, [feedbackQuery, visibleFeedback])
 
   const markAsRead = async (id: string) => {
     try {
-      const res = await apiPut(`/api/feedback/${id}`, { read: true })
-      if (!res.ok) return
-      const updated = (await res.json()) as Feedback
-      setFeedback(prev =>
-        prev.map(item => (item.id === id ? updated : item))
-      )
+      const response = await apiPut(`/api/feedback/${id}`, { read: true })
+      if (!response.ok) return
+      const updated = (await response.json()) as Feedback
+      setFeedback(previous => previous.map(item => item.id === id ? updated : item))
     } catch {
-      // ignore
+      // A read receipt is non-blocking for the student experience.
     }
   }
 
-  if (loading) {
-    return (
-      <section className="space-y-4">
-        <p className="text-sm text-slate-500">{t('loading')}</p>
-      </section>
-    )
+  if (loading) return <section className="space-y-4"><p className="text-sm text-muted-foreground">{t('loading')}</p></section>
+  if (error || !authorized || !course || !studentId) {
+    return <section className="space-y-4"><ErrorState title={error ?? t('notAuthorized')} description={t('back')} /><Link href="/student/courses" className="text-sm text-primary hover:underline">{t('back')}</Link></section>
   }
 
-  if (error || !authorized || !course || !studentId) {
-    return (
-      <section className="space-y-4">
-        <p className="text-sm text-red-600">{error ?? t('notAuthorized')}</p>
-        <Link href="/student/courses" className="text-blue-600 text-sm hover:underline">
-          {t('back')}
-        </Link>
-      </section>
-    )
-  }
+  const sectionLinks = [
+    { href: '#overview', label: t('overviewTab'), icon: BookOpen },
+    { href: '#modules', label: t('modulesTab'), icon: BookOpen },
+    { href: '#quizzes', label: t('quizzesTab'), icon: ClipboardList },
+    { href: '#discussions', label: t('discussionsTab'), icon: MessageCircle },
+    { href: '#feedback', label: t('feedbackTab'), icon: MessageSquare },
+  ]
 
   return (
-    <section className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">{course.title}</h1>
-        <p className="mt-1 text-sm text-slate-700">{course.description}</p>
-        <p className="mt-1 text-xs text-slate-500">{t('teacher', { name: course.teacherName })}</p>
+    <section className="space-y-8">
+      <PageHeader title={course.title} description={course.description} />
+      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><span>{t('teacher', { name: course.teacherName })}</span><span>•</span><Link href="/student/courses" className="text-primary hover:underline">{t('back')}</Link></div>
+
+      <nav aria-label={t('sectionNavigation')} className="sticky top-0 z-10 -mx-2 flex gap-1 overflow-x-auto rounded-xl border bg-background/95 p-2 shadow-sm backdrop-blur">
+        {sectionLinks.map(({ href, label, icon: Icon }) => <a key={href} href={href} className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"><Icon className="size-4" />{label}</a>)}
+      </nav>
+
+      <div id="overview" className="scroll-mt-24 space-y-4">
+        <div><h2 className="text-xl font-semibold tracking-tight">{t('overviewHeading')}</h2><p className="text-sm text-muted-foreground">{t('overviewDescription')}</p></div>
+        <Card><CardContent className="grid gap-4 p-6 sm:grid-cols-3"><Link href="#modules" className="rounded-xl border p-4 hover:border-primary"><BookOpen className="mb-2 size-5 text-primary" /><p className="font-medium">{t('modulesTab')}</p><p className="text-sm text-muted-foreground">{t('moduleCount', { count: modules.length })}</p></Link><Link href="#quizzes" className="rounded-xl border p-4 hover:border-primary"><ClipboardList className="mb-2 size-5 text-primary" /><p className="font-medium">{t('quizzesTab')}</p><p className="text-sm text-muted-foreground">{t('quizCount', { count: quizzes.length })}</p></Link><Link href="#discussions" className="rounded-xl border p-4 hover:border-primary"><MessageCircle className="mb-2 size-5 text-primary" /><p className="font-medium">{t('discussionsTab')}</p><p className="text-sm text-muted-foreground">{t('askQuestion')}</p></Link></CardContent></Card>
+        <CourseAnnouncements courseId={course.id} viewerName={viewerName} />
       </div>
 
-      <div className="grid gap-6 md:grid-cols-[2fr,1fr]">
-        <div className="space-y-3">
-          <CourseAnnouncements courseId={course.id} viewerName={viewerName} />
-          <CourseQuestions
-            courseId={course.id}
-            viewerRole="student"
-            viewerName={viewerName}
-            viewerId={studentId}
-          />
-
-          <h2 className="font-semibold">{t('modulesHeading')}</h2>
-          {modules.length > 0 && (
-            <div className="max-w-md">
-              <Input
-                value={moduleQuery}
-                onChange={event => setModuleQuery(event.target.value)}
-                placeholder={t('modulesSearchPlaceholder')}
-                aria-label={t('modulesSearchPlaceholder')}
-              />
-            </div>
-          )}
-
-          {modules.length === 0 && (
-            <p className="text-sm text-slate-500">{t('noModules')}</p>
-          )}
-
-          {modules.length > 0 && normalizedModuleQuery && filteredModules.length === 0 && (
-            <p className="text-sm text-slate-500">{t('modulesNoResults')}</p>
-          )}
-
-          {filteredModules.length > 0 && (
-            <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
-              {filteredModules.map(({ module, lessons }) => (
-                <div key={module.id} className="rounded-lg border bg-white p-3">
-                  <h3 className="font-medium">{module.title}</h3>
-                  <ul className="mt-2 space-y-1 text-sm">
-                    {lessons.map(lesson => (
-                      <li key={lesson.id}>
-                        <Link
-                          href={`/student/courses/${course.id}/lessons/${lesson.id}`}
-                          className="text-blue-600 hover:underline"
-                        >
-                          {lesson.title}
-                        </Link>
-                      </li>
-                    ))}
-                    {lessons.length === 0 && (
-                      <li className="text-xs text-slate-400">{t('noLessons')}</li>
-                    )}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-3">
-          <h2 className="font-semibold">{t('feedbackHeading')}</h2>
-          {visibleFeedback.length > 0 && (
-            <div className="max-w-md">
-              <Input
-                value={feedbackQuery}
-                onChange={event => setFeedbackQuery(event.target.value)}
-                placeholder={t('feedbackSearchPlaceholder')}
-                aria-label={t('feedbackSearchPlaceholder')}
-              />
-            </div>
-          )}
-
-          {visibleFeedback.length === 0 && (
-            <p className="text-xs text-slate-400">{t('noFeedback')}</p>
-          )}
-
-          {visibleFeedback.length > 0 && normalizedFeedbackQuery && filteredFeedback.length === 0 && (
-            <p className="text-xs text-slate-400">{t('feedbackNoResults')}</p>
-          )}
-
-          {filteredFeedback.length > 0 && (
-            <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
-              {filteredFeedback.map(item => (
-                <div key={item.id} className="rounded-lg border bg-white p-3 text-sm">
-                  <div className="flex justify-between text-xs text-slate-500">
-                    <span>{t('feedbackFrom', { name: item.teacherName })}</span>
-                    <span>{new Date(item.createdAt).toLocaleString(undefined, {
-                      year: 'numeric',
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      hour12: false,
-                    })}</span>
-                  </div>
-                  <p className="mt-1 text-slate-800">{item.message}</p>
-                  {!item.read && (
-                    <div className="mt-2 flex justify-end">
-                      <button
-                        className="rounded bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-700"
-                        onClick={() => markAsRead(item.id)}
-                      >
-                        {t('markRead')}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-
-          <h2 className="font-semibold">{t('quizzesHeading')}</h2>
-          {quizzes.length > 0 && (
-            <div className="max-w-md">
-              <Input
-                value={quizQuery}
-                onChange={event => setQuizQuery(event.target.value)}
-                placeholder={t('quizzesSearchPlaceholder')}
-                aria-label={t('quizzesSearchPlaceholder')}
-              />
-            </div>
-          )}
-
-          {quizzes.length === 0 && (
-            <p className="text-xs text-slate-400">{t('noQuizzes')}</p>
-          )}
-
-          {quizzes.length > 0 && normalizedQuizQuery && filteredQuizzes.length === 0 && (
-            <p className="text-xs text-slate-400">{t('quizzesNoResults')}</p>
-          )}
-
-          {filteredQuizzes.length > 0 && (
-            <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
-              {filteredQuizzes.map(quiz => (
-                <Link
-                  key={quiz.id}
-                  href={`/student/courses/${course.id}/quizzes/${quiz.id}`}
-                  className="block rounded-lg border bg-white p-3 text-sm hover:shadow-sm"
-                >
-                  <div className="font-medium">{quiz.title}</div>
-                  {quiz.description && (
-                    <p className="text-xs text-slate-600 mt-1">
-                      {quiz.description}
-                    </p>
-                  )}
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
+      <div id="modules" className="scroll-mt-24 space-y-4">
+        <div><h2 className="text-xl font-semibold tracking-tight">{t('modulesHeading')}</h2><p className="text-sm text-muted-foreground">{t('modulesDescription')}</p></div>
+        {modules.length > 0 && <Input value={moduleQuery} onChange={event => setModuleQuery(event.target.value)} placeholder={t('modulesSearchPlaceholder')} aria-label={t('modulesSearchPlaceholder')} />}
+        {modules.length === 0 && <EmptyState title={t('noModules')} description={t('modulesDescription')} />}
+        {modules.length > 0 && filteredModules.length === 0 && <EmptyState title={t('modulesNoResults')} description={t('modulesSearchPlaceholder')} />}
+        <div className="grid gap-4 md:grid-cols-2">{filteredModules.map(({ module, lessons: moduleLessons }) => <Card key={module.id}><CardHeader><div className="flex items-start justify-between gap-3"><div><CardTitle>{module.title}</CardTitle><CardDescription>{t('lessonCount', { count: moduleLessons.length })}</CardDescription></div><Badge variant={moduleLessons.length > 0 ? 'success' : 'secondary'}>{moduleLessons.length > 0 ? t('available') : t('emptyState')}</Badge></div></CardHeader><CardContent><div className="space-y-2">{moduleLessons.map(lesson => <Link key={lesson.id} href={`/student/courses/${course.id}/lessons/${lesson.id}`} className="group flex items-center justify-between rounded-lg border p-3 text-sm hover:border-primary hover:bg-primary/[0.03]"><span>{lesson.title}</span><ArrowRight className="size-4 text-muted-foreground group-hover:text-primary" /></Link>)}{moduleLessons.length === 0 && <p className="text-sm text-muted-foreground">{t('noLessons')}</p>}</div></CardContent></Card>)}</div>
       </div>
+
+      <div id="quizzes" className="scroll-mt-24 space-y-4"><div><h2 className="text-xl font-semibold tracking-tight">{t('quizzesHeading')}</h2><p className="text-sm text-muted-foreground">{t('quizzesDescription')}</p></div>{quizzes.length > 0 && <Input value={quizQuery} onChange={event => setQuizQuery(event.target.value)} placeholder={t('quizzesSearchPlaceholder')} aria-label={t('quizzesSearchPlaceholder')} />}{quizzes.length === 0 && <EmptyState title={t('noQuizzes')} description={t('quizzesDescription')} />}{quizzes.length > 0 && filteredQuizzes.length === 0 && <EmptyState title={t('quizzesNoResults')} description={t('quizzesSearchPlaceholder')} />}<div className="grid gap-4 md:grid-cols-2">{filteredQuizzes.map(quiz => <Link key={quiz.id} href={`/student/courses/${course.id}/quizzes/${quiz.id}`} className="group"><Card className="h-full transition-shadow group-hover:shadow-md"><CardHeader><CardTitle>{quiz.title}</CardTitle>{quiz.description && <CardDescription>{quiz.description}</CardDescription>}</CardHeader><CardContent><span className="flex items-center gap-2 text-sm font-medium text-primary">{t('startQuiz')}<ArrowRight className="size-4" /></span></CardContent></Card></Link>)}</div></div>
+
+      <div id="discussions" className="scroll-mt-24 space-y-4"><div><h2 className="text-xl font-semibold tracking-tight">{t('discussionsHeading')}</h2><p className="text-sm text-muted-foreground">{t('discussionsDescription')}</p></div><CourseQuestions courseId={course.id} viewerRole="student" viewerName={viewerName} viewerId={studentId} /></div>
+
+      <div id="feedback" className="scroll-mt-24 space-y-4"><div><h2 className="text-xl font-semibold tracking-tight">{t('feedbackHeading')}</h2><p className="text-sm text-muted-foreground">{t('feedbackDescription')}</p></div>{visibleFeedback.length > 0 && <Input value={feedbackQuery} onChange={event => setFeedbackQuery(event.target.value)} placeholder={t('feedbackSearchPlaceholder')} aria-label={t('feedbackSearchPlaceholder')} />}{visibleFeedback.length === 0 && <EmptyState title={t('noFeedback')} description={t('feedbackDescription')} />}{visibleFeedback.length > 0 && filteredFeedback.length === 0 && <EmptyState title={t('feedbackNoResults')} description={t('feedbackSearchPlaceholder')} />}<div className="grid gap-4 md:grid-cols-2">{filteredFeedback.map(item => <Card key={item.id}><CardHeader><div className="flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>{t('feedbackFrom', { name: item.teacherName })}</span><span>{new Date(item.createdAt).toLocaleDateString()}</span></div></CardHeader><CardContent><p className="text-sm">{item.message}</p>{!item.read && <Button className="mt-4" size="sm" variant="outline" onClick={() => markAsRead(item.id)}><CheckCircle2 />{t('markRead')}</Button>}</CardContent></Card>)}</div></div>
     </section>
   )
 }

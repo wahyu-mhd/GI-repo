@@ -28,7 +28,7 @@ export default async function TeacherCourseDetailPage({ params }: Props) {
 
   const { data, error } = await supabase
     .from('courses')
-    .select('id, title, description, teacher_id, teacher_name, stage, grade, subject, created_at')
+    .select('id, title, description, teacher_id, teacher_name, stage, grade, subject, is_published, created_at')
     .eq('id', courseId)
     .single()
 
@@ -43,6 +43,7 @@ export default async function TeacherCourseDetailPage({ params }: Props) {
     description: data.description,
     teacherId: data.teacher_id ?? '',
     teacherName: data.teacher_name ?? '',
+    isPublished: data.is_published,
     stage: data.stage as 'elementary' | 'junior' | 'senior',
     grade: normalizedGrade as 1,
     subject: data.subject as 'math' | 'english' | 'science' | 'indonesian' | 'physics' | 'chemistry' | 'biology' | 'others',

@@ -5,6 +5,7 @@ import {useTranslations} from 'next-intl'
 import {Progress} from '@/components/ui/progress'
 import type {Course, StudentProgress} from '@/lib/mockData'
 import {apiGet} from '@/lib/api'
+import {Link} from '@/navigation'
 
 type Enrollment = {id: string; courseId: string; studentId: string}
 
@@ -88,6 +89,11 @@ export default function StudentProgressPage() {
       }))
     return [...inProgress, ...missing]
   }, [courses, enrolledCourseIds, progress, studentId])
+  const summary = useMemo(() => ({
+    courses: visibleProgress.length,
+    completed: visibleProgress.filter(item => (item.percentComplete ?? 0) >= 100).length,
+    average: visibleProgress.length ? Math.round(visibleProgress.reduce((sum, item) => sum + (item.percentComplete ?? 0), 0) / visibleProgress.length) : 0,
+  }), [visibleProgress])
 
   return (
     <section className="space-y-4">
@@ -98,6 +104,8 @@ export default function StudentProgressPage() {
 
       {error && <p className="text-sm text-red-600">{error}</p>}
       {loading && <p className="text-sm text-slate-500">{t('loading')}</p>}
+
+      {!loading && <div className="grid gap-3 sm:grid-cols-3"><div className="rounded-lg border bg-white p-4"><p className="text-xs text-slate-500">Courses</p><p className="text-2xl font-bold">{summary.courses}</p></div><div className="rounded-lg border bg-white p-4"><p className="text-xs text-slate-500">Completed</p><p className="text-2xl font-bold">{summary.completed}</p></div><div className="rounded-lg border bg-white p-4"><p className="text-xs text-slate-500">Average progress</p><p className="text-2xl font-bold">{summary.average}%</p></div></div>}
 
       {!loading && visibleProgress.length === 0 && (
         <p className="text-sm text-slate-500">{t('empty')}</p>
@@ -128,6 +136,7 @@ export default function StudentProgressPage() {
                 {item.lastLessonId && <span>{t('lastLesson', {id: item.lastLessonId})}</span>}
                 {item.lastQuizId && <span>{t('lastQuiz', {id: item.lastQuizId})}</span>}
               </div>
+              {course && <Link href={`/student/courses/${course.id}`} className="inline-block text-sm font-medium text-primary hover:underline">Continue course</Link>}
             </div>
           )
         })}

@@ -5,29 +5,6 @@ import { getQuizByIdFile, getQuestionsByQuizFile } from '@/lib/quizFileStore'
 import { PrintButton } from '@/components/teacher/PrintButton'
 import { LessonContent } from '@/components/lesson/LessonContent'
 
-type LexicalNode = {
-  text?: string
-  children?: LexicalNode[]
-  root?: LexicalNode
-}
-
-function lexicalJsonToPlainText(raw: string | undefined): string {
-  if (!raw) return ''
-  try {
-    const parsed = JSON.parse(raw) as LexicalNode
-    const visit = (node: LexicalNode | undefined): string => {
-      if (!node) return ''
-      if (typeof node.text === 'string') return node.text
-      if (Array.isArray(node.children)) return node.children.map(visit).join('')
-      return ''
-    }
-    const rootChildren = parsed.root?.children ?? []
-    return rootChildren.map(visit).join('\n').trim()
-  } catch {
-    return raw
-  }
-}
-
 export default async function QuizPrintPage({
   params,
 }: { params: Promise<{ courseId: string; quizId: string }> }) {
@@ -60,12 +37,10 @@ export default async function QuizPrintPage({
       {questions.length === 0 ? (
         <p className="text-sm text-slate-500">No questions for this quiz yet.</p>
       ) : (
-        <ol className="space-y-4 list-decimal pl-4">
+        <ol className="space-y-6 list-decimal pl-4 print:space-y-4">
           {questions.map(q => (
-            <li key={q.id} className="space-y-2">
-              <div className="font-medium whitespace-pre-wrap">
-                {lexicalJsonToPlainText(q.questionText)}
-              </div>
+            <li key={q.id} className="space-y-2 break-inside-avoid rounded-lg border bg-white p-4 print:border-0 print:p-0">
+              <div className="font-medium"><LessonContent content={q.questionText} /></div>
               {q.type === 'single' || q.type === 'multiple' ? (
                 <ul className="space-y-1 list-disc pl-5 text-sm">
                   {(q.choices ?? []).map((choice, cIdx) => {

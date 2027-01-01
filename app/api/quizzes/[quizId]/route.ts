@@ -9,6 +9,7 @@ import {
 } from '@/lib/quizFileStore'
 import { getAuthContext } from '@/lib/auth'
 import { requireCourseAccess, requireTeacherOrSuperuser } from '@/lib/permissions'
+import { createSupabaseAdminClient } from '@/lib/supabase/admin'
 
 export const runtime = 'nodejs'
 
@@ -24,7 +25,41 @@ export async function GET(
   const access = await requireCourseAccess(context, quiz.courseId)
   if (access) return access
   const questions = await getQuestionsByQuizFile(quizId)
-  return NextResponse.json({ quiz, questions })
+  if (context.profile.role !== 'student') return NextResponse.json({ quiz, questions })
+
+  const client = createSupabaseAdminClient()
+  let { data: attempt } = await client
+    .from('quiz_attempts')
+    .select('id, expires_at')
+    .eq('quiz_id', quizId)
+    .eq('student_id', context.user.id)
+    .is('submitted_at', null)
+    .maybeSingle()
+  if (!attempt) {
+    const startedAt = new Date()
+    const expiresAt = quiz.timeLimitMinutes
+      ? new Date(startedAt.getTime() + quiz.timeLimitMinutes * 60_000).toISOString()
+      : null
+    const inserted = await client
+      .from('quiz_attempts')
+      .insert({ quiz_id: quizId, student_id: context.user.id, started_at: startedAt.toISOString(), expires_at: expiresAt })
+      .select('id, expires_at')
+      .single()
+    attempt = inserted.data
+    if (!attempt && inserted.error) {
+      const retry = await client.from('quiz_attempts').select('id, expires_at').eq('quiz_id', quizId).eq('student_id', context.user.id).is('submitted_at', null).maybeSingle()
+      attempt = retry.data
+    }
+  }
+  const safeQuestions = questions.map(question => {
+    const safeQuestion = { ...question }
+    delete safeQuestion.correctIndex
+    delete safeQuestion.correctIndices
+    delete safeQuestion.expectedAnswer
+    delete safeQuestion.explanation
+    return safeQuestion
+  })
+  return NextResponse.json({ quiz, questions: safeQuestions, attempt })
 }
 
 export async function DELETE(

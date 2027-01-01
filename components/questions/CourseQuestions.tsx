@@ -30,6 +30,7 @@ type CourseQuestion = {
   message: string
   createdAt: string
   reply?: QuestionReply
+  status: 'answered' | 'unanswered'
 }
 
 type Props = {
@@ -66,6 +67,7 @@ export function CourseQuestions({ courseId, viewerRole, viewerName, viewerId }: 
   const [replyVisibility, setReplyVisibility] = useState<Record<string, 'public' | 'private'>>({})
   const [postingReply, setPostingReply] = useState<Record<string, boolean>>({})
   const [searchTerm, setSearchTerm] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'answered' | 'unanswered'>('all')
 
   const sortedQuestions = useMemo(
     () =>
@@ -97,10 +99,14 @@ export function CourseQuestions({ courseId, viewerRole, viewerName, viewerId }: 
     try {
       setError(null)
       setLoading(true)
+      const params = new URLSearchParams()
+      if (viewerRole === 'student' && viewerId) params.set('studentId', viewerId)
+      if (searchTerm.trim()) params.set('q', searchTerm.trim())
+      if (statusFilter !== 'all') params.set('status', statusFilter)
       const url =
         viewerRole === 'student' && viewerId
-          ? `/api/courses/${courseId}/questions?studentId=${encodeURIComponent(viewerId)}`
-          : `/api/courses/${courseId}/questions`
+          ? `/api/courses/${courseId}/questions?${params.toString()}`
+          : `/api/courses/${courseId}/questions?${params.toString()}`
       const res = await apiGet(url, { cache: 'no-store' })
       if (!res.ok) throw new Error('Failed to load questions')
       const data = (await res.json()) as CourseQuestion[]
@@ -115,7 +121,7 @@ export function CourseQuestions({ courseId, viewerRole, viewerName, viewerId }: 
 
   useEffect(() => {
     loadQuestions()
-  }, [courseId, viewerRole, viewerId, t])
+  }, [courseId, viewerRole, viewerId, statusFilter, searchTerm, t])
 
   useEffect(() => {
     setReplyDrafts(prev => {
@@ -219,6 +225,13 @@ export function CourseQuestions({ courseId, viewerRole, viewerName, viewerId }: 
           aria-label={t('searchPlaceholder')}
         />
       </div>
+      <div className="flex flex-wrap gap-2">
+        {(['all', 'unanswered', 'answered'] as const).map(status => (
+          <Button key={status} type="button" size="sm" variant={statusFilter === status ? 'default' : 'outline'} onClick={() => setStatusFilter(status)}>
+            {status === 'all' ? 'All discussions' : status === 'answered' ? 'Answered' : 'Unanswered'}
+          </Button>
+        ))}
+      </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
       {loading && !error && <p className="text-sm text-slate-500">{t('loading')}</p>}
@@ -233,7 +246,7 @@ export function CourseQuestions({ courseId, viewerRole, viewerName, viewerId }: 
         <p className="text-sm text-slate-500">{t('noResults')}</p>
       )}
 
-      <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
+      <div className="space-y-3">
         {filteredQuestions.map(question => {
           const askedBySelf = viewerId && question.studentId === viewerId
           const replyTag =
@@ -251,16 +264,19 @@ export function CourseQuestions({ courseId, viewerRole, viewerName, viewerId }: 
                       {formatDate(question.createdAt)}
                     </p>
                   </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={question.status === 'answered' ? 'secondary' : 'outline'}>{question.status}</Badge>
                   {question.reply && (
                     <Badge variant="secondary" className="uppercase tracking-wide">
                       {replyTag}
                     </Badge>
                   )}
+                  </div>
                 </div>
 
                 {question.reply ? (
-                  <div className="rounded-md border bg-white p-3 text-sm text-slate-700 space-y-1">
-                    <p className="font-medium text-slate-800">{question.reply.teacherName}</p>
+                  <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm text-slate-700 space-y-1">
+                    <p className="font-semibold text-primary">Teacher response · {question.reply.teacherName}</p>
                     <p>{question.reply.message}</p>
                     <p className="text-[11px] text-slate-500">
                       {formatDate(question.reply.createdAt)}

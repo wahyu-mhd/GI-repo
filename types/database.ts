@@ -7,12 +7,13 @@ export type Database = {
   public: {
     Tables: {
       profiles: Table<{ id: Id; display_name: string; role: 'student' | 'teacher' | 'superuser'; can_manage_students: boolean; created_at: string; updated_at: string }>
-      courses: Table<{ id: Id; title: string; description: string; teacher_id: Id | null; teacher_name: string; stage: 'elementary' | 'junior' | 'senior' | string | null; grade: number | string | null; subject: 'math' | 'english' | 'science' | 'indonesian' | 'physics' | 'chemistry' | 'biology' | 'others' | string | null; created_at: string; updated_at: string }>
+      courses: Table<{ id: Id; title: string; description: string; teacher_id: Id | null; teacher_name: string; stage: 'elementary' | 'junior' | 'senior' | string | null; grade: number | string | null; subject: 'math' | 'english' | 'science' | 'indonesian' | 'physics' | 'chemistry' | 'biology' | 'others' | string | null; is_published: boolean; created_at: string; updated_at: string }>
       course_teachers: Table<{ id: Id; course_id: Id; teacher_id: Id; created_at: string }>
       enrollments: Table<{ id: Id; course_id: Id; student_id: Id; created_at: string }>
       modules: Table<{ id: Id; course_id: Id; title: string; sort_order: number; created_at: string; updated_at: string }>
       lessons: Table<{ id: Id; module_id: Id; title: string; content: string; video_url: string | null; pdf_url: string | null; sort_order: number; created_at: string; updated_at: string }>
       quizzes: Table<{ id: Id; course_id: Id; title: string; description: string; max_attempts: number; time_limit_minutes: number | null; available_from: string | null; available_until: string | null; show_score_to_student: boolean; show_correct_answers_to_student: boolean; created_at: string; updated_at: string }>
+      quiz_attempts: Table<{ id: Id; quiz_id: Id; student_id: Id; started_at: string; expires_at: string | null; submitted_at: string | null }>
       quiz_questions: Table<{ id: Id; quiz_id: Id; question_text: string; question_type: 'single' | 'multiple' | 'short' | 'long'; choices: Json; correct_index: number | null; correct_indices: Json; expected_answer: string | null; explanation: string | null; correct_points: number; wrong_points: number; skip_points: number; sort_order: number; created_at: string; updated_at: string }>
       quiz_submissions: Table<{ id: Id; quiz_id: Id; course_id: Id; student_id: Id; earned: number; possible: number; attempt_number: number; submitted_at: string }>
       quiz_submission_responses: Table<{ id: Id; submission_id: Id; question_id: Id; question_text: string; question_type: 'single' | 'multiple' | 'short' | 'long'; selected_index: number | null; selected_indices: Json; answer_text: string | null; is_correct: boolean | null; correct_index: number | null; correct_indices: Json; choices: Json }>

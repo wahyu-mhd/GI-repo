@@ -30,6 +30,7 @@ export default function TeacherNewCoursePage() {
   const [stage, setStage] = useState<Stage>('elementary')
   const [grade, setGrade] = useState<Grade>(1)
   const [subject, setSubject] = useState<Subject>('math')
+  const [isPublished, setIsPublished] = useState(false)
   const [teacherName, setTeacherName] = useState('')
   const [teacherId, setTeacherId] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -97,7 +98,8 @@ export default function TeacherNewCoursePage() {
         grade,
         subject,
         teacherId,
-        teacherName
+        teacherName,
+        isPublished,
       })
 
       if (!res.ok) {
@@ -208,6 +210,11 @@ export default function TeacherNewCoursePage() {
           />
           <p className="text-xs text-slate-500">{t('teacherIdHelp')}</p>
         </div>
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border p-3">
+          <input type="checkbox" checked={isPublished} onChange={event => setIsPublished(event.target.checked)} className="mt-1 size-4 accent-primary" />
+          <span><span className="block text-sm font-medium">{t('publishingLabel')}</span><span className="text-xs text-muted-foreground">{isPublished ? t('publishedHelp') : t('draftHelp')}</span></span>
+        </label>
 
         <FormActions
           submitLabel={t('submit')}

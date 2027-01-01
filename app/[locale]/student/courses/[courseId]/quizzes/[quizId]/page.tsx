@@ -1,337 +1,67 @@
 'use client'
 
-import {use, useEffect, useRef, useState} from 'react'
-import {notFound} from 'next/navigation'
-import {useTranslations} from 'next-intl'
-import {Link} from '@/navigation'
-import type {Course, Quiz, QuizQuestion, QuizSubmission} from '@/lib/mockData'
-import {LessonContent} from '@/components/lesson/LessonContent'
-import {apiGet, apiPost} from '@/lib/api'
+import { use, useCallback, useEffect, useMemo, useState } from 'react'
+import { notFound } from 'next/navigation'
+import { Link } from '@/navigation'
+import type { Course, Quiz, QuizQuestion, QuizSubmission } from '@/lib/mockData'
+import { LessonContent } from '@/components/lesson/LessonContent'
+import { apiGet, apiPost } from '@/lib/api'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
-type Props = {params: Promise<{courseId: string; quizId: string}>}
+type Props = { params: Promise<{ courseId: string; quizId: string }> }
+type Answer = number | number[] | string | null
+type Attempt = { id: string; expires_at: string | null }
+type Loaded = { quiz: Quiz; questions: QuizQuestion[]; attempt: Attempt }
 
-export default function QuizPage({params}: Props) {
-  const {courseId, quizId} = use(params)
-  const t = useTranslations('student.quiz')
-  const [studentId, setStudentId] = useState<string | null>(null)
+const formatTime = (seconds: number | null) => seconds === null ? '' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+const recoveryKey = (quizId: string, attemptId: string) => `quiz-answers:${quizId}:${attemptId}`
+
+export default function QuizPage({ params }: Props) {
+  const { courseId, quizId } = use(params)
   const [course, setCourse] = useState<Course | null>(null)
-  const [quiz, setQuiz] = useState<Quiz | null>(null)
-  const [questions, setQuestions] = useState<QuizQuestion[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [accessMessage, setAccessMessage] = useState<string | null>(null)
-
-  const [answers, setAnswers] = useState<(number | null)[]>([])
-  const [submitted, setSubmitted] = useState(false)
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
+  const [answers, setAnswers] = useState<Answer[]>([])
+  const [current, setCurrent] = useState(0)
   const [submission, setSubmission] = useState<QuizSubmission | null>(null)
-  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [seconds, setSeconds] = useState<number | null>(null)
+  const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
-  const [timeLeftSeconds, setTimeLeftSeconds] = useState<number | null>(null)
-  const autoSubmitRef = useRef(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    apiGet('/api/auth/me', {cache: 'no-store'})
-      .then(async response => {
-        if (!response.ok) throw new Error('Authentication required')
-        const context = await response.json()
-        setStudentId(context.user.id)
+    Promise.all([apiGet(`/api/courses/${courseId}`, { cache: 'no-store' }), apiGet(`/api/quizzes/${quizId}`, { cache: 'no-store' })]).then(async ([courseResponse, quizResponse]) => {
+      if (courseResponse.status === 404 || quizResponse.status === 404) throw new Error('not-found')
+      if (!courseResponse.ok || !quizResponse.ok) throw new Error('Unable to load quiz')
+      const courseData = await courseResponse.json() as Course
+      const quizData = await quizResponse.json() as Loaded
+      setCourse(courseData); setLoaded(quizData); setAnswers(() => {
+        if (typeof window !== 'undefined' && quizData.attempt) { try { const saved = JSON.parse(localStorage.getItem(recoveryKey(quizId, quizData.attempt.id)) ?? 'null') as Answer[] | null; if (Array.isArray(saved) && saved.length === quizData.questions.length) return saved } catch { /* discard invalid recovery data */ } }
+        return quizData.questions.map(() => null)
       })
-      .catch(err => {
-        console.error(err)
-        setError(t('loadError'))
-        setLoading(false)
-      })
-  }, [t])
+      setSeconds(quizData.attempt?.expires_at ? Math.max(0, Math.ceil((new Date(quizData.attempt.expires_at).getTime() - Date.now()) / 1000)) : null)
+    }).catch(err => setError(err instanceof Error && err.message === 'not-found' ? 'not-found' : 'Unable to load quiz')).finally(() => setLoading(false))
+  }, [courseId, quizId])
 
-  const formatTime = (seconds: number | null) => {
-    if (seconds === null) return ''
-    const mins = Math.floor(seconds / 60)
-    const secs = seconds % 60
-    return `${mins}:${secs.toString().padStart(2, '0')}`
-  }
+  const submit = useCallback(async () => {
+    if (!loaded || !loaded.attempt || submitting || submission) return
+    setSubmitting(true); setError('')
+    const response = await apiPost(`/api/students/${loaded.quiz.courseId}/quizzes/${quizId}/submission`, { answers, attemptId: loaded.attempt.id })
+    if (!response.ok) { const detail = await response.json().catch(() => null); setError(detail?.error ?? 'Unable to submit quiz'); setSubmitting(false); return }
+    setSubmission(await response.json() as QuizSubmission); localStorage.removeItem(recoveryKey(quizId, loaded.attempt.id)); setSubmitting(false)
+  }, [answers, loaded, quizId, submission, submitting])
+  useEffect(() => { if (!loaded?.attempt || submission || seconds === null) return; const timer = window.setInterval(() => setSeconds(value => { if (value === null || value <= 1) { window.clearInterval(timer); void submit(); return 0 } return value - 1 }), 1000); return () => window.clearInterval(timer) }, [loaded?.attempt, seconds, submission, submit])
+  useEffect(() => { if (loaded?.attempt && !submission && typeof window !== 'undefined') localStorage.setItem(recoveryKey(quizId, loaded.attempt.id), JSON.stringify(answers)) }, [answers, loaded?.attempt, quizId, submission])
 
-  const formatDateTime = (value?: string | number) => {
-    if (!value) return ''
-    const date = typeof value === 'number' ? new Date(value) : new Date(value)
-    if (Number.isNaN(date.getTime())) return ''
-    return date.toLocaleString(undefined, {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    })
-  }
+  const question = loaded?.questions[current]
+  const answeredCount = useMemo(() => answers.filter(answer => Array.isArray(answer) ? answer.length > 0 : answer !== null && answer !== '').length, [answers])
+  const setAnswer = (answer: Answer) => setAnswers(previous => previous.map((value, index) => index === current ? answer : value))
 
-  useEffect(() => {
-    if (!studentId) return
-    const load = async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const [courseRes, quizRes] = await Promise.all([
-          apiGet(`/api/courses/${courseId}`, {cache: 'no-store'}),
-          apiGet(`/api/quizzes/${quizId}`, {cache: 'no-store'})
-        ])
-        if (courseRes.status === 404 || quizRes.status === 404) {
-          setError(t('notFound'))
-          return
-        }
-        if (!courseRes.ok || !quizRes.ok) throw new Error('Failed to load quiz')
-        const courseData = (await courseRes.json()) as Course
-        const quizData = await quizRes.json()
-        setCourse(courseData)
-        const loadedQuiz = quizData.quiz ?? quizData
-        const now = Date.now()
-        const opensAt = loadedQuiz.availableFrom
-          ? new Date(loadedQuiz.availableFrom).getTime()
-          : undefined
-        const closesAt = loadedQuiz.availableUntil
-          ? new Date(loadedQuiz.availableUntil).getTime()
-          : undefined
-        let blocked: string | null = null
-        if ((opensAt && Number.isNaN(opensAt)) || (closesAt && Number.isNaN(closesAt))) {
-          blocked = t('availabilityInvalid')
-        } else if (opensAt && now < opensAt) {
-          blocked = t('opensAt', {time: formatDateTime(opensAt)})
-        } else if (closesAt && now > closesAt) {
-          blocked = t('closed')
-        }
-        setQuiz(loadedQuiz)
-        setAccessMessage(blocked)
-        const qs: QuizQuestion[] = (quizData.questions ?? []).map((q: QuizQuestion) => ({
-          ...q,
-          correctPoints: q.correctPoints ?? 1,
-          wrongPoints: q.wrongPoints ?? 0,
-          skipPoints: q.skipPoints ?? 0
-        }))
-        setQuestions(qs)
-        setAnswers(qs.map(() => null))
-        setTimeLeftSeconds(
-          loadedQuiz.timeLimitMinutes && !blocked
-            ? Math.max(loadedQuiz.timeLimitMinutes * 60, 0)
-            : null
-        )
-      } catch (err) {
-        console.error(err)
-        setError(t('loadError'))
-      } finally {
-        setLoading(false)
-      }
-    }
-    load()
-  }, [courseId, quizId, studentId, t])
+  if (loading) return <p className="text-sm text-muted-foreground">Loading quiz…</p>
+  if (error === 'not-found' || !course || !loaded) return notFound()
+  if (error && !question) return <p role="alert" className="text-sm text-destructive">{error}</p>
+  const canShowAnswers = loaded.quiz.showCorrectAnswersToStudent !== false
+  const response = submission?.responses.find(item => item.questionId === question?.id) as (QuizSubmission['responses'][number] & { explanation?: string }) | undefined
 
-  useEffect(() => {
-    if (!quiz?.timeLimitMinutes) return
-    if (submitted || submitting) return
-    if (timeLeftSeconds === null) return
-    if (accessMessage) return
-    if (timeLeftSeconds <= 0) {
-      if (!autoSubmitRef.current) {
-        autoSubmitRef.current = true
-        handleSubmit()
-      }
-      return
-    }
-    const timerId = window.setInterval(() => {
-      setTimeLeftSeconds(prev => (prev === null ? prev : Math.max(prev - 1, 0)))
-    }, 1000)
-    return () => window.clearInterval(timerId)
-  }, [quiz?.timeLimitMinutes, submitted, submitting, timeLeftSeconds, accessMessage])
-
-  if (loading) {
-    return <p className="text-sm text-slate-500">{t('loading')}</p>
-  }
-
-  if (error === t('notFound') || !course || !quiz) return notFound()
-  if (error) {
-    return <p className="text-sm text-red-600">{error}</p>
-  }
-
-  if (accessMessage) {
-    return (
-      <section className="space-y-3">
-        <Link
-          href={`/student/courses/${courseId}`}
-          className="text-xs text-blue-600 hover:underline"
-        >
-          {t('back')}
-        </Link>
-        <div className="rounded border bg-white p-4 space-y-2">
-          <h1 className="text-xl font-bold">{quiz.title}</h1>
-          <p className="text-sm text-slate-700">{accessMessage}</p>
-          <p className="text-xs text-slate-500">
-            {quiz.availableFrom ? `${t('opensLabel')} ${formatDateTime(quiz.availableFrom)}` : t('opensAnytime')}
-            {' • '}
-            {quiz.availableUntil ? `${t('closesLabel')} ${formatDateTime(quiz.availableUntil)}` : t('closesNoLimit')}
-          </p>
-        </div>
-      </section>
-    )
-  }
-
-  const handleSelect = (qIndex: number, choiceIndex: number) => {
-    if (submitted || submitting) return
-    if (accessMessage) return
-    setAnswers(prev => prev.map((a, i) => (i === qIndex ? choiceIndex : a)))
-  }
-
-  const handleSubmit = () => {
-    if (submitted || submitting) return
-    if (accessMessage) {
-      setSubmitError(accessMessage)
-      return
-    }
-    setSubmitting(true)
-    setSubmitError(null)
-    if (!studentId) return
-    apiPost(`/api/students/${studentId}/quizzes/${quizId}/submission`, {answers, courseId})
-      .then(async res => {
-        if (!res.ok) {
-          const detail = await res.json().catch(() => null)
-          throw new Error(detail?.error || 'Failed to submit quiz')
-        }
-        return res.json()
-      })
-      .then((saved: QuizSubmission) => {
-        setSubmission(saved)
-        setSubmitted(true)
-      })
-      .catch(err => {
-        console.error(err)
-        const message = err instanceof Error ? err.message : t('submitError')
-        setSubmitError(message)
-        if (typeof window !== 'undefined' && message.toLowerCase().includes('attempt limit')) {
-          window.alert(message)
-        }
-      })
-      .finally(() => setSubmitting(false))
-  }
-
-  const scoreSummary = submission
-    ? {earned: submission.earned, possible: submission.possible}
-    : null
-  const canShowScore = quiz.showScoreToStudent !== false
-  const canShowAnswers = quiz.showCorrectAnswersToStudent !== false
-
-  return (
-    <section className="space-y-4">
-      {quiz.timeLimitMinutes && (
-        <div className="sticky top-0 z-20 -mx-2 md:mx-0 border-b bg-white/90 backdrop-blur px-4 py-3 flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase text-slate-600 tracking-wide">
-            {t('timeRemaining')}
-          </span>
-          <span className="text-2xl font-bold text-red-600">
-            {submitted ? t('finished') : formatTime(timeLeftSeconds)}
-          </span>
-        </div>
-      )}
-      <div>
-        <Link
-          href={`/student/courses/${course.id}`}
-          className="text-xs text-blue-600 hover:underline"
-        >
-          {t('back')}
-        </Link>
-        <h1 className="mt-1 text-2xl font-bold">{quiz.title}</h1>
-        {quiz.description && <p className="text-sm text-slate-700 mt-1">{quiz.description}</p>}
-        {(quiz.availableFrom || quiz.availableUntil) && (
-          <p className="text-xs text-slate-500 mt-1">
-            {quiz.availableFrom ? `${t('opensLabel')} ${formatDateTime(quiz.availableFrom)}` : t('opensAnytime')}
-            {' • '}
-            {quiz.availableUntil ? `${t('closesLabel')} ${formatDateTime(quiz.availableUntil)}` : t('closesNoLimit')}
-          </p>
-        )}
-        {quiz.timeLimitMinutes && (
-          <p className="text-xs text-slate-500 mt-1">
-            {t('timeLimit', {count: quiz.timeLimitMinutes})}
-          </p>
-        )}
-      </div>
-
-      <div className="space-y-4">
-        {questions.map((q, qIndex) => {
-          if (!q.choices) return null
-
-          return (
-            <div key={q.id} className="rounded-lg border bg-white p-4 space-y-2">
-              <p className="font-medium text-sm">
-                {qIndex + 1}. {q.questionText}
-              </p>
-              <div className="space-y-1">
-                {q.choices.map((choice, cIndex) => {
-                  const response = submission?.responses.find(r => r.questionId === q.id)
-                  const selected = response ? response.selectedIndex : answers[qIndex]
-                  const isSelected = selected === cIndex
-                  const isCorrect =
-                    canShowAnswers &&
-                    (submitted && response
-                      ? response.isCorrect && cIndex === response.correctIndex
-                      : submitted && cIndex === q.correctIndex)
-                  const isWrong =
-                    canShowAnswers &&
-                    (submitted && response
-                      ? !response.isCorrect && isSelected
-                      : submitted && isSelected && cIndex !== q.correctIndex)
-
-                  return (
-                    <button
-                      key={cIndex}
-                      type="button"
-                      onClick={() => handleSelect(qIndex, cIndex)}
-                      className={[
-                        'block w-full text-left rounded border px-3 py-2 text-sm',
-                        isSelected ? 'border-blue-500 dark:border-blue-400' : 'border-slate-200 dark:border-slate-700',
-                        isCorrect
-                          ? 'bg-green-50 border-green-500 dark:bg-emerald-950/40 dark:border-emerald-400'
-                          : '',
-                        isWrong
-                          ? 'bg-red-50 border-red-500 dark:bg-rose-950/40 dark:border-rose-400'
-                          : ''
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                    >
-                      {choice}
-                    </button>
-                  )
-                })}
-              </div>
-              {submitted && canShowAnswers && q.explanation && (
-                <div className="rounded-md bg-blue-50 border border-blue-100 px-3 py-2 text-xs text-slate-700 space-y-1 dark:bg-slate-900/40 dark:border-slate-700 dark:text-slate-200">
-                  <span className="font-semibold text-slate-800 block dark:text-slate-100">{t('explanation')}</span>
-                  <LessonContent content={q.explanation} />
-                </div>
-              )}
-            </div>
-          )
-        })}
-      </div>
-
-      {!submitted ? (
-        <button
-          type="button"
-          onClick={handleSubmit}
-          className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white"
-          disabled={submitting}
-        >
-          {submitting ? t('submitting') : t('submit')}
-        </button>
-      ) : (
-        canShowScore ? (
-          <p className="text-sm font-semibold">
-            {t('score', {earned: scoreSummary?.earned ?? 0, possible: scoreSummary?.possible ?? 0})}
-          </p>
-        ) : (
-          <p className="text-sm text-slate-600">{t('scoreHidden')}</p>
-        )
-      )}
-      {submitted && !canShowAnswers && (
-        <p className="text-xs text-slate-500">{t('answersHidden')}</p>
-      )}
-      {submitError && <p className="text-xs text-red-600">{submitError}</p>}
-    </section>
-  )
+  return <section className="mx-auto max-w-4xl space-y-5"><Link href={`/student/courses/${courseId}`} className="text-sm text-primary hover:underline">Back to course</Link><header className="space-y-1"><div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold">{loaded.quiz.title}</h1><p className="text-sm text-muted-foreground">Question {current + 1} of {loaded.questions.length} · {answeredCount} answered</p></div>{seconds !== null && <div className={`rounded-lg border px-4 py-2 text-center ${seconds < 60 ? 'border-destructive text-destructive' : ''}`}><div className="text-xs uppercase tracking-wide text-muted-foreground">Time remaining</div><div className="font-mono text-xl font-semibold">{submission ? 'Finished' : formatTime(seconds)}</div></div>}</div>{loaded.quiz.description && <p className="text-sm text-muted-foreground">{loaded.quiz.description}</p>}</header>{!submission && <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${((current + 1) / loaded.questions.length) * 100}%` }} /></div>}<div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_13rem]"><Card><CardHeader><CardTitle className="text-base">Question {current + 1}</CardTitle></CardHeader><CardContent className="space-y-5">{question && <><LessonContent content={question.questionText} />{(question.type === 'single' || question.type === 'multiple') && <div className="space-y-2">{(question.choices ?? []).map((choice, index) => { const selected = Array.isArray(answers[current]) ? (answers[current] as number[]).includes(index) : answers[current] === index; const correct = submission && canShowAnswers && (question.type === 'single' ? response?.correctIndex === index : response?.correctIndices?.includes(index)); return <button key={index} type="button" disabled={Boolean(submission)} onClick={() => question.type === 'single' ? setAnswer(index) : setAnswer([...(Array.isArray(answers[current]) ? answers[current] as number[] : []), index].filter((value, position, values) => values.indexOf(value) === position && !(selected && value === index)).sort((a, b) => a - b))} className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left text-sm ${selected ? 'border-primary bg-primary/10' : ''} ${correct ? 'border-green-500 bg-green-50 dark:bg-green-950/30' : ''}`}><span className="size-4 rounded-full border" />{choice}</button> })}</div>}{(question.type === 'short' || question.type === 'long') && <textarea disabled={Boolean(submission)} value={typeof answers[current] === 'string' ? answers[current] : ''} onChange={event => setAnswer(event.target.value)} className="min-h-28 w-full rounded-lg border bg-background p-3 text-sm" placeholder="Write your answer" />}{submission && canShowAnswers && question.explanation && <div className="rounded-lg border bg-muted/40 p-3 text-sm"><p className="mb-2 font-semibold">Explanation</p><LessonContent content={question.explanation} /></div>}{submission && !canShowAnswers && <p className="text-sm text-muted-foreground">Correct answers and explanations are hidden for this quiz.</p>}</>}</CardContent></Card><Card className="h-fit"><CardHeader><CardTitle className="text-sm">Questions</CardTitle></CardHeader><CardContent className="grid grid-cols-5 gap-2 lg:grid-cols-3">{loaded.questions.map((item, index) => <button key={item.id} type="button" onClick={() => setCurrent(index)} className={`size-9 rounded-md border text-sm ${index === current ? 'border-primary bg-primary text-primary-foreground' : answers[index] !== null ? 'border-green-500' : ''}`} aria-label={`Go to question ${index + 1}`}>{index + 1}</button>)}</CardContent></Card></div>{error && <p role="alert" className="text-sm text-destructive">{error}</p>}{!submission ? <div className="flex flex-wrap justify-between gap-2"><Button type="button" variant="outline" disabled={current === 0} onClick={() => setCurrent(value => value - 1)}>Previous</Button><div className="flex gap-2"><Button type="button" variant="outline" disabled={current === loaded.questions.length - 1} onClick={() => setCurrent(value => value + 1)}>Next</Button><Button type="button" disabled={submitting} onClick={() => void submit()}>{submitting ? 'Submitting…' : 'Submit quiz'}</Button></div></div> : <Card><CardContent className="pt-6"><p className="font-semibold">{loaded.quiz.showScoreToStudent === false ? 'Your submission was recorded.' : `Score: ${submission.earned} / ${submission.possible}`}</p></CardContent></Card>}</section>
 }
