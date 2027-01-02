@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import createIntlMiddleware from 'next-intl/middleware'
 import { createServerClient } from '@supabase/ssr'
+import { checkRateLimit } from './lib/rateLimit'
 
 import { defaultLocale, localePrefix, locales } from './i18n'
 
@@ -40,6 +41,23 @@ function roleForPath(pathname: string) {
 }
 
 export default async function middleware(req: NextRequest) {
+  if (req.nextUrl.pathname.startsWith('/api/')) {
+    const forwardedFor = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+    const clientKey = forwardedFor || req.headers.get('x-real-ip') || 'unknown-client'
+    const isAuthEndpoint = req.nextUrl.pathname.startsWith('/api/auth/')
+    const result = checkRateLimit(`${isAuthEndpoint ? 'auth' : 'api'}:${clientKey}`, {
+      limit: isAuthEndpoint ? 10 : undefined,
+    })
+    const response = NextResponse.next()
+    response.headers.set('X-RateLimit-Limit', String(result.limit))
+    response.headers.set('X-RateLimit-Remaining', String(result.remaining))
+    response.headers.set('X-RateLimit-Reset', String(Math.ceil(result.resetAt / 1000)))
+    if (!result.allowed) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429, headers: response.headers })
+    }
+    return response
+  }
+
   // 1) next-intl first (may rewrite)
   const intlResponse = intlMiddleware(req)
 
@@ -107,6 +125,7 @@ export default async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
+    '/api/:path*',
     // Start from next-intl default idea (exclude api/_next/files),
     // and also exclude common static assets explicitly.
     '/((?!api|_next|favicon.ico|robots.txt|sitemap.xml|.*\\..*).*)',

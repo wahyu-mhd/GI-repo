@@ -36,4 +36,18 @@ describe('API request helper integration', () => {
     const [, init] = fetchMock.mock.calls[0]
     expect(new Headers(init.headers).get('x-test')).toBe('true')
   })
+
+  it('deduplicates concurrent identical GET requests while returning readable responses', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{"ok":true}'))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const [first, second] = await Promise.all([
+      apiGet('/api/auth/me', { cache: 'no-store' }),
+      apiGet('/api/auth/me', { cache: 'no-store' }),
+    ])
+
+    expect(fetchMock).toHaveBeenCalledOnce()
+    await expect(first.json()).resolves.toEqual({ ok: true })
+    await expect(second.json()).resolves.toEqual({ ok: true })
+  })
 })

@@ -16,6 +16,8 @@
 # next.js
 /.next/
 /out/
+AGENTS.md
+/.github/modernize/
 
 # production
 /build
@@ -37,6 +39,8 @@ ts-fail.log
 # env files (never commit local secrets)
 .env*
 !.env.example
+!.env.development.example
+!.env.production.example
 
 # local file-store data and generated email records
 /data/*.json

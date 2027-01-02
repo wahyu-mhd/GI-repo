@@ -101,7 +101,9 @@ export async function POST(
     }
   }
 
-  const responses: QuizSubmissionResponse[] = questions.map((q, idx) => {
+  let responses: QuizSubmissionResponse[]
+  try {
+    responses = questions.map((q, idx) => {
     const raw = body.answers?.[idx]
     let selectedIndex: number | null | undefined
     let selectedIndices: number[] | undefined
@@ -148,7 +150,10 @@ export async function POST(
       correctIndices: q.correctIndices,
       choices: q.choices,
     }
-  })
+    })
+  } catch {
+    return NextResponse.json({ error: 'The submitted answers are invalid.' }, { status: 400 })
+  }
 
   const score = responses.reduce(
     (acc, res, idx) => {

@@ -83,6 +83,15 @@ The GitHub Actions workflow in [`.github/workflows/quality.yml`](.github/workflo
 runs these checks for pull requests and pushes to `main`. A pull request should
 not be considered ready until the workflow is green.
 
+Deployment, monitoring, backup and recovery procedures are documented in
+[`docs/deployment.md`](docs/deployment.md) and
+[`docs/operations.md`](docs/operations.md).
+
+The initial MVP release checklist is in [`docs/mvp-release.md`](docs/mvp-release.md).
+Current infrastructure pricing and the paid-LMS comparison are recorded in
+[`docs/cost-comparison.md`](docs/cost-comparison.md); these figures must be
+rechecked before purchase.
+
 Tests live under `tests/unit` and `tests/integration` and use Vitest. Unit tests
 cover deterministic domain logic; integration tests cover boundaries such as
 request construction without requiring a running server or external services.

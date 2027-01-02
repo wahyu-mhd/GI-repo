@@ -2,6 +2,8 @@ type ApiInit = Omit<RequestInit, 'body' | 'method'> & {
   body?: unknown
 }
 
+const inFlightGets = new Map<string, Promise<Response>>()
+
 const isBodyInit = (body: unknown): body is BodyInit => {
   return (
     body instanceof FormData ||
@@ -40,7 +42,17 @@ export const apiFetch = (path: string, init: ApiInit & { method?: string } = {})
 }
 
 export const apiGet = (path: string, init: ApiInit = {}) =>
-  apiFetch(path, { ...init, method: 'GET' })
+  (() => {
+    const requestInit = buildRequestInit(init, 'GET')
+    const headers = Array.from(new Headers(requestInit.headers).entries()).sort(([a], [b]) => a.localeCompare(b))
+    const key = JSON.stringify({ path, cache: requestInit.cache, credentials: requestInit.credentials, headers })
+    let request = inFlightGets.get(key)
+    if (!request) {
+      request = fetch(path, requestInit).finally(() => inFlightGets.delete(key))
+      inFlightGets.set(key, request)
+    }
+    return request.then(response => response.clone())
+  })()
 
 export const apiPost = (path: string, body: unknown, init: ApiInit = {}) =>
   apiFetch(path, { ...init, method: 'POST', body })
