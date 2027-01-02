@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
 import { apiGet, apiPost } from '@/lib/api'
 
@@ -24,6 +24,7 @@ type Props = {
 
 export function TeacherFeedbackPanel({ courseId, teacherName }: Props) {
   const t = useTranslations('teacher.courseDetail.feedback')
+  const locale = useLocale()
   const [students, setStudents] = useState<User[]>([])
   const [enrollments, setEnrollments] = useState<Enrollment[]>([])
   const [feedback, setFeedback] = useState<Feedback[]>([])
@@ -176,7 +177,7 @@ export function TeacherFeedbackPanel({ courseId, teacherName }: Props) {
                   <div key={item.id} className="rounded border p-3 text-sm bg-slate-50">
                     <div className="flex justify-between text-xs text-slate-500">
                       <span>{student?.name ?? item.studentId}</span>
-                      <span>{new Date(item.createdAt).toLocaleString()}</span>
+                      <span>{new Intl.DateTimeFormat(locale, {dateStyle: 'medium', timeStyle: 'short'}).format(new Date(item.createdAt))}</span>
                     </div>
                     <p className="mt-1 text-slate-800">{item.message}</p>
                     <p className="text-xs text-slate-500 mt-1">{t('from', { name: item.teacherName })}</p>

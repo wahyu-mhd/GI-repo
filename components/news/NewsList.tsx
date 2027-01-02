@@ -24,21 +24,21 @@ function getTimestamp(item: NewsItem) {
 
 function NewsCard({item}: {item: NewsItem}) {
   const cardContent = (
-    <Card className="group hover:shadow-md transition-shadow duration-300 border-slate-200">
+    <Card className="group border-border transition-shadow duration-300 hover:shadow-md">
       <CardContent className="flex gap-4 p-4">
-        <div className="relative w-24 h-24 rounded-lg overflow-hidden bg-slate-100 shrink-0">
+        <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
           <Image src={item.image} alt={item.title} fill sizes="96px" className="object-cover" />
         </div>
 
         <div className="flex-1 space-y-2">
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1">
-              <h3 className="text-base font-semibold text-slate-900 line-clamp-2">{item.title}</h3>
-              <p className="text-sm text-slate-500 line-clamp-2">{item.excerpt}</p>
+              <h3 className="line-clamp-2 text-base font-semibold text-card-foreground">{item.title}</h3>
+              <p className="line-clamp-2 text-sm text-muted-foreground">{item.excerpt}</p>
             </div>
             {item.tag && <Badge variant="secondary">{item.tag}</Badge>}
           </div>
-          {item.date && <p className="text-xs text-slate-400">{item.date}</p>}
+          {item.date && <p className="text-xs text-muted-foreground">{item.date}</p>}
         </div>
       </CardContent>
     </Card>
@@ -65,10 +65,10 @@ export function NewsList({items, sortLabel, newestLabel, oldestLabel}: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-end gap-2 text-sm text-slate-500">
+      <div className="flex items-center justify-end gap-2 text-sm text-muted-foreground">
         <span>{sortLabel}</span>
         <select
-          className="rounded-md border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700"
+          className="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           value={sortOrder}
           onChange={event => setSortOrder(event.target.value as SortOrder)}
         >

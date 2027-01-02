@@ -2,7 +2,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ArrowRight, CheckCircle2, Clock3, PlayCircle } from 'lucide-react'
 import { Link } from '@/navigation'
 import { Course, StudentProgress } from '@/lib/mockData'
@@ -38,6 +38,7 @@ function getPercentComplete(progressRecord: StudentProgress | undefined) {
 
 export default function StudentCoursesPage() {
   const t = useTranslations('student.courses')
+  const locale = useLocale()
   const [courses, setCourses] = useState<Course[]>([])
   const [enrollments, setEnrollments] = useState<Enrollment[]>([])
   const [progressRecords, setProgressRecords] = useState<StudentProgress[]>([])
@@ -216,7 +217,7 @@ export default function StudentCoursesPage() {
                 {activity.length === 0 ? <p className="text-sm text-muted-foreground">{t('activityEmpty')}</p> : <div className="space-y-4">{activity.map(course => (
                   <Link key={course.id} href={getResumeHref(course)} className="group -mx-2 flex gap-3 rounded-lg p-2 hover:bg-muted/60">
                     <div className="mt-0.5 rounded-full bg-primary/10 p-2 text-primary">{course.percentComplete >= 100 ? <CheckCircle2 className="size-4" /> : <Clock3 className="size-4" />}</div>
-                    <div className="min-w-0"><p className="truncate text-sm font-medium group-hover:text-primary">{course.title}</p><p className="mt-1 text-xs text-muted-foreground">{t('activityProgress', { percent: course.percentComplete })}</p>{course.progressRecord?.updatedAt && <p className="mt-1 text-xs text-muted-foreground">{new Date(course.progressRecord.updatedAt).toLocaleDateString()}</p>}</div>
+                    <div className="min-w-0"><p className="truncate text-sm font-medium group-hover:text-primary">{course.title}</p><p className="mt-1 text-xs text-muted-foreground">{t('activityProgress', { percent: course.percentComplete })}</p>{course.progressRecord?.updatedAt && <p className="mt-1 text-xs text-muted-foreground">{new Intl.DateTimeFormat(locale).format(new Date(course.progressRecord.updatedAt))}</p>}</div>
                   </Link>
                 ))}</div>}
               </CardContent>

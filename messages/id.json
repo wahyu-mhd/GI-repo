@@ -183,7 +183,11 @@
       "updated": "Diperbarui: {date}",
       "lastLesson": "Pelajaran terakhir: {id}",
       "lastQuiz": "Kuis terakhir: {id}",
-      "unknown": "?"
+      "unknown": "?",
+      "coursesCount": "Kursus",
+      "completedCount": "Selesai",
+      "averageProgress": "Rata-rata progres",
+      "continueCourse": "Lanjutkan kursus"
     },
     "settings": {
       "title": "Ubah Kata Sandi",
@@ -444,6 +448,7 @@
     }
   },
   "announcements": {
+    "newUpdate": "Pembaruan baru",
     "title": "Pengumuman",
     "description": "Bagikan kabar untuk kelas; semua orang bisa memberi komentar.",
     "newTitle": "Pengumuman baru",
@@ -497,6 +502,11 @@
   "common": {
     "loading": "Memuat...",
     "error": "Terjadi kesalahan"
+  },
+  "public": {
+    "news": "Berita dan pembaruan",
+    "signIn": "Masuk",
+    "navigation": "Navigasi publik"
   },
   "quiz": {
     "editTitle": "Ubah Kuis",

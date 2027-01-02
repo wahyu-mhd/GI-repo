@@ -183,7 +183,11 @@
       "updated": "Updated: {date}",
       "lastLesson": "Last lesson: {id}",
       "lastQuiz": "Last quiz: {id}",
-      "unknown": "?"
+      "unknown": "?",
+      "coursesCount": "Courses",
+      "completedCount": "Completed",
+      "averageProgress": "Average progress",
+      "continueCourse": "Continue course"
     },
     "settings": {
       "title": "Change Password",
@@ -444,6 +448,7 @@
     }
   },
   "announcements": {
+    "newUpdate": "New update",
     "title": "Announcements",
     "description": "Share updates with the class; everyone can leave comments.",
     "newTitle": "New announcement",
@@ -497,6 +502,11 @@
   "common": {
     "loading": "Loading...",
     "error": "Something went wrong"
+  },
+  "public": {
+    "news": "News and updates",
+    "signIn": "Sign in",
+    "navigation": "Public navigation"
   },
   "quiz": {
     "editTitle": "Edit Quiz",
