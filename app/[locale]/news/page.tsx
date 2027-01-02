@@ -14,10 +14,10 @@ export default async function NewsIndexPage({ params }: { params: Promise<{ loca
   return (
     <PublicSiteLayout>
     <main className="min-h-screen bg-slate-50/50">
-      <div className="max-w-5xl mx-auto px-6 py-12 md:py-16 space-y-10">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">{t("title")}</h1>
-          <p className="text-slate-500">{t("subtitle")}</p>
+      <div className="mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16 space-y-10">
+        <div className="rounded-3xl bg-primary px-6 py-10 text-primary-foreground shadow-lg md:px-10">
+          <h1 className="text-3xl font-bold tracking-tight text-primary-foreground">{t("title")}</h1>
+          <p className="mt-2 max-w-2xl text-primary-foreground/80">{t("subtitle")}</p>
         </div>
 
         {newsItems.length > 0 ? (

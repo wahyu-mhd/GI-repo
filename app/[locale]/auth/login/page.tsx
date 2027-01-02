@@ -6,6 +6,9 @@ import { apiPost } from '@/lib/api'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { PublicSiteLayout } from '@/components/layouts/PublicSiteLayout'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 
 function LoginContent() {
   const t = useTranslations('auth.login')
@@ -26,15 +29,13 @@ function LoginContent() {
   const [resetMessage, setResetMessage] = useState('')
 
   return (
-    <div className="max-w-md mx-auto mt-16 p-6 rounded-lg border bg-white shadow-sm">
-      <h1 className="text-2xl font-bold mb-2">{t('title')}</h1>
-      <p className="text-sm text-slate-600 mb-4">
+    <PublicSiteLayout><main className="min-h-[calc(100vh-73px)] bg-muted/30 px-4 py-12"><Card className="mx-auto max-w-md shadow-lg"><CardHeader><CardTitle className="text-2xl">{t('title')}</CardTitle><CardDescription>
         {role === 'superuser'
           ? t('asSuperuser')
           : role === 'teacher'
             ? t('asTeacher')
             : t('asStudent')}
-      </p>
+      </CardDescription></CardHeader><CardContent>
 
       {initialRole === 'teacher' && (
         <div className="mb-3 flex gap-3 text-sm">
@@ -74,7 +75,8 @@ function LoginContent() {
           onChange={e => setPassword(e.target.value)}
         />
 
-        <button
+        <Button
+          type="button"
           onClick={async () => {
             setLoading(true)
             setLoginError(null)
@@ -141,10 +143,9 @@ function LoginContent() {
             // router.push('/teacher/courses')
           }}
           disabled={loading}
-          className="w-full mt-2 bg-blue-600 text-white py-2 rounded hover:bg-blue-700 text-sm"
         >
           {loading ? t('loading') : t('cta')}
-        </button>
+        </Button>
         {loginError && (
           <p className="text-xs text-rose-600">{loginError}</p>
         )}
@@ -162,7 +163,8 @@ function LoginContent() {
             value={resetEmail}
             onChange={e => setResetEmail(e.target.value)}
           />
-          <button
+          <Button
+            variant="secondary"
             type="button"
             onClick={async () => {
               if (!resetEmail.trim()) {
@@ -186,11 +188,10 @@ function LoginContent() {
                 setResetMessage(t('forgotError'))
               }
             }}
-            className="w-full bg-slate-900 text-white py-2 rounded hover:bg-slate-800 text-sm disabled:opacity-60"
             disabled={resetStatus === 'sending'}
           >
             {resetStatus === 'sending' ? t('forgotSending') : t('forgotCta')}
-          </button>
+          </Button>
           {resetMessage && (
             <p
               className={[
@@ -205,7 +206,7 @@ function LoginContent() {
       </div>
 
       <p className="text-xs text-slate-500 mt-4">{t('disclaimer')}</p>
-    </div>
+    </CardContent></Card></main></PublicSiteLayout>
   )
 }
 

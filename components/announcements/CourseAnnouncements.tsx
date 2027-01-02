@@ -6,6 +6,7 @@ import {Button} from '@/components/ui/button'
 import {Input} from '@/components/ui/input'
 import {Textarea} from '@/components/ui/textarea'
 import {apiGet, apiPost} from '@/lib/api'
+import {Badge} from '@/components/ui/badge'
 
 type Announcement = {
   id: string
@@ -159,6 +160,7 @@ export function CourseAnnouncements({courseId, viewerName, canCreate}: Props) {
           <h2 className="text-lg font-semibold">{t('title')}</h2>
           <p className="text-xs text-slate-500">{t('description')}</p>
         </div>
+        {threads.length > 0 && <Badge variant="secondary">{threads.length} updates</Badge>}
       </div>
 
       {canCreate && (
@@ -205,7 +207,7 @@ export function CourseAnnouncements({courseId, viewerName, canCreate}: Props) {
         <p className="text-sm text-slate-500">{t('noResults')}</p>
       )}
 
-      <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
+      <div className="space-y-3">
         {filteredThreads.map(thread => (
           <div
             key={thread.id}
@@ -219,6 +221,7 @@ export function CourseAnnouncements({courseId, viewerName, canCreate}: Props) {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-slate-800">{thread.message}</p>
+                    {new Date(thread.createdAt).getTime() > Date.now() - 7 * 24 * 60 * 60 * 1000 && <Badge className="mt-2">New update</Badge>}
                     <p className="text-xs text-slate-500">
                       {thread.authorName} - {formatDate(thread.createdAt)}
                     </p>
