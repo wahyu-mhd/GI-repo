@@ -6,6 +6,7 @@ import {Button} from '@/components/ui/button'
 import {Input} from '@/components/ui/input'
 import {Textarea} from '@/components/ui/textarea'
 import {apiGet, apiPost} from '@/lib/api'
+import {Badge} from '@/components/ui/badge'
 
 type Announcement = {
   id: string
@@ -153,24 +154,25 @@ export function CourseAnnouncements({courseId, viewerName, canCreate}: Props) {
   }
 
   return (
-    <div className="rounded-lg border bg-white p-4 shadow-sm space-y-4">
+    <div className="min-w-0 space-y-4 rounded-lg border bg-card p-4 shadow-sm">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold">{t('title')}</h2>
-          <p className="text-xs text-slate-500">{t('description')}</p>
+          <p className="text-xs text-muted-foreground">{t('description')}</p>
         </div>
+        {threads.length > 0 && <Badge variant="secondary">{threads.length} updates</Badge>}
       </div>
 
       {canCreate && (
-        <div className="space-y-2 rounded-md border bg-slate-50/80 p-3">
-          <p className="text-xs font-semibold text-slate-700">{t('newTitle')}</p>
+        <div className="space-y-2 rounded-md border bg-muted/50 p-3">
+          <p className="text-xs font-semibold text-foreground">{t('newTitle')}</p>
           <Textarea
             value={announcementDraft}
             onChange={e => setAnnouncementDraft(e.target.value)}
             placeholder={t('announcementPlaceholder')}
             rows={3}
           />
-          <div className="flex items-center justify-between text-xs text-slate-500">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
             <span>{t('postingAs', {name: viewerName})}</span>
             <Button
               size="sm"
@@ -192,24 +194,24 @@ export function CourseAnnouncements({courseId, viewerName, canCreate}: Props) {
         />
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {loading && !error && <p className="text-sm text-slate-500">{t('loading')}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {loading && !error && <p className="text-sm text-muted-foreground">{t('loading')}</p>}
 
       {!loading && !error && sortedThreads.length === 0 && (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted-foreground">
           {canCreate ? t('emptyCreate') : t('emptyView')}
         </p>
       )}
 
       {!loading && !error && sortedThreads.length > 0 && filteredThreads.length === 0 && (
-        <p className="text-sm text-slate-500">{t('noResults')}</p>
+        <p className="text-sm text-muted-foreground">{t('noResults')}</p>
       )}
 
-      <div className="max-h-[60vh] space-y-3 overflow-y-auto pr-1">
+      <div className="space-y-3">
         {filteredThreads.map(thread => (
           <div
             key={thread.id}
-            className="rounded-2xl border border-slate-200 bg-slate-50 p-4 shadow-sm"
+            className="rounded-2xl border border-border bg-muted/40 p-4 shadow-sm"
           >
             <div className="flex gap-3">
               <div className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-blue-600 text-white">
@@ -218,22 +220,23 @@ export function CourseAnnouncements({courseId, viewerName, canCreate}: Props) {
               <div className="flex-1 space-y-1">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-slate-800">{thread.message}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-sm font-semibold text-foreground">{thread.message}</p>
+                    {new Date(thread.createdAt).getTime() > Date.now() - 7 * 24 * 60 * 60 * 1000 && <Badge className="mt-2">{t('newUpdate')}</Badge>}
+                    <p className="text-xs text-muted-foreground">
                       {thread.authorName} - {formatDate(thread.createdAt)}
                     </p>
                   </div>
                 </div>
 
                 {thread.comments.length > 0 && (
-                  <div className="mt-3 space-y-2 rounded-md bg-white/70 p-3 text-sm text-slate-700">
+                  <div className="mt-3 space-y-2 rounded-md bg-card/70 p-3 text-sm text-foreground">
                     {thread.comments.map(comment => (
                       <div key={comment.id} className="flex justify-between gap-2">
                         <div>
-                          <p className="font-medium text-slate-800">{comment.authorName}</p>
+                          <p className="font-medium text-foreground">{comment.authorName}</p>
                           <p className="text-sm">{comment.message}</p>
                         </div>
-                        <p className="text-[11px] text-slate-500 min-w-[80px] text-right">
+                        <p className="min-w-[80px] text-right text-[11px] text-muted-foreground">
                           {formatDate(comment.createdAt)}
                         </p>
                       </div>

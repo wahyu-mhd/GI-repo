@@ -63,7 +63,7 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
 
   return (
     <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-sm text-muted-foreground sm:flex">
-      <Link href="/" className="transition-colors hover:text-foreground">Home</Link>
+      <Link href="/" className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Home</Link>
       {visibleSegments.map((segment, index) => {
         const href = `/${visibleSegments.slice(0, index + 1).join('/')}`
         const isLast = index === visibleSegments.length - 1
@@ -73,7 +73,7 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
             {isLast ? (
               <span className="font-medium text-foreground">{labelForSegment(segment)}</span>
             ) : (
-              <Link href={href} className="transition-colors hover:text-foreground">
+              <Link href={href} className="rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                 {labelForSegment(segment)}
               </Link>
             )}
@@ -172,7 +172,7 @@ export function WorkspaceShell({ role, children }: { role: AppRole; children: Re
                   key={item.href}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${active ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${active ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
                   onClick={() => setMobileOpen(false)}
                 >
                   <Icon className="size-4" aria-hidden="true" />
@@ -182,7 +182,7 @@ export function WorkspaceShell({ role, children }: { role: AppRole; children: Re
             })}
           </nav>
           <div className="mt-8 border-t border-border pt-4">
-            <Link href={accountHref} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Link href={accountHref} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
               <Settings className="size-4" /> Account settings
             </Link>
             <div className="mt-2 px-3 md:hidden">

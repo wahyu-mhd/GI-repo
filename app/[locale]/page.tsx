@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { PublicSiteLayout } from "@/components/layouts/PublicSiteLayout"
 
 export const dynamic = 'force-dynamic'
@@ -47,13 +46,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         {/* --- HERO SECTION --- */}
         <div className="grid gap-12 md:grid-cols-2 items-center">
           <div className="space-y-8">
-            {/* <Badge variant="secondary" className="px-4 py-1 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-full">
+            <Badge variant="secondary" className="rounded-full border-primary/20 bg-primary/10 px-4 py-1 text-primary">
               {t('heroBadge')}
-            </Badge> */}
+            </Badge>
 
-            <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-4xl font-extrabold tracking-tight text-foreground md:text-6xl">
               {t('heroTitle.line1')} <br />
-              <span className="text-blue-600">{t('heroTitle.line2')}</span>
+              <span className="text-primary">{t('heroTitle.line2')}</span>
             </h1>
 
             <p className="text-slate-500 text-lg md:text-xl leading-relaxed max-w-lg">
