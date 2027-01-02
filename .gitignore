@@ -16,6 +16,8 @@
 # next.js
 /.next/
 /out/
+AGENTS.md
+/.github/modernize/
 
 # production
 /build
